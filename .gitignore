@@ -3,6 +3,16 @@ __pycache__/
 .venv/
 target/
 
+# Credentials, device backups and machine-local signing material.
+/.secrets/
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+*.p12
+
+
 # Generated local builds, captures, and scratch work (source evidence lives in docs/).
 /tmp/
 /output/

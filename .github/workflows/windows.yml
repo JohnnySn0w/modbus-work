@@ -40,6 +40,10 @@ jobs:
           components: rustfmt,clippy
       - name: Check formatting and lint
         run: |
+          python tools/test_source_export.py
+          if ($LASTEXITCODE -ne 0) { throw 'Source export checks failed.' }
+          python tools/export_sanitized_source.py
+          if ($LASTEXITCODE -ne 0) { throw 'Source credential scan failed.' }
           cargo +$env:RUST_TOOLCHAIN fmt --manifest-path native/modbus-configurator/Cargo.toml --all -- --check
           if ($LASTEXITCODE -ne 0) { throw 'Formatting check failed.' }
           cargo +$env:RUST_TOOLCHAIN clippy --manifest-path native/modbus-configurator/Cargo.toml --all-targets --locked --offline -- -D warnings

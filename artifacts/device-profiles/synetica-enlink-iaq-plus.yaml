@@ -26,7 +26,7 @@ transport:
   serial_note: USB CDC ignored tested baud selections; use 115200 8N1 as the application convention.
   unauthenticated_probe: Open port with DTR/RTS and parse banner through Password prompt; do not submit credentials.
   default_password_rule: Normalize the DevEUI to 16 hexadecimal characters and use the final four lowercase characters.
-  derived_login_for_observed_unit: 4f86
+  credential_storage: Local ignored .secrets directory only; never include passwords in shared profiles.
   programming_policy: Derive the login from the freshly read banner when the operator starts a configuration workflow; do not log in during background discovery.
 
 radio:
@@ -55,7 +55,7 @@ configuration:
   preserved_fields:
     - JoinEUI/AppEUI
   requires_reboot_after_key_change: true
-  credential_policy: Preserve keys in private clone/recovery artifacts as requested for this repository.
+  credential_policy: Preserve keys only in local ignored clone/recovery artifacts.
   live_readings_path: Main Menu > Configure Device > Live Readings
   installed_sensor_channels:
     - primary_temperature_c
@@ -79,7 +79,7 @@ sources:
   source_note: The accessible IAQ Vape guide documents the shared enLink air-quality USB console workflow; exact IAQ Plus guide is currently locked on Synetica Downloads.
 
 next_steps:
-  - Validate automated login using the derived 4f86 credential with terminal-compatible input timing and line endings.
+  - Validate automated login using the current device banner with terminal-compatible input timing and line endings.
   - Log in read-only and capture the complete summary and installed sensor inventory.
   - Back up JoinEUI/AppEUI, AppKey, interval, calibration settings, and radio state before writes.
   - Preserve JoinEUI/AppEUI and validate only the selected AppKey write/readback path.
