@@ -1,6 +1,6 @@
 # Current design decisions
 
-- Windows-first native Rust deliverable; Python retained as development/reference prototype.
+- Windows-first native Rust deliverable. The retired Python prototype is available only in Git history.
 - Real acquisitions only. Retained values are labeled/timestamped and are not fresh history samples.
 - COM numbers are routes, never identities; USB VID/PID alone does not identify a downstream sensor.
 - One active master on shared RS-485. Modbus Bridge hardware switch-off removes its USB interface while external power may remain.

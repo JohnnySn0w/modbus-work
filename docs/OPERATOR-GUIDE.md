@@ -56,7 +56,7 @@ Point-table backups exclude radio keys, serial framing, sensor calibration and f
 
 History contains up to 50,000 point samples from this session. Each recorded register has its own graph, labeled by slave address and source. Different register settings remain separate. Axes show native value units and elapsed seconds. Failures leave gaps. Export a comma-separated values file (.csv) before closing if the history is needed later.
 
-For downstream measurement names and units, use the [DSP guide](../How%20do%20configure%20Modbus%20Bridge%20on%20DSP.md). Its tables assume one complete standard device profile per bridge.
+For downstream measurement names and units, use the [DSP guide](../Modbus%20Bridge%20Setup%20and%20DSP%20Configuration%20-%20Combined.docx). Its tables assume one complete standard device profile per bridge.
 
 ## Appearance, units and polling
 

@@ -2,7 +2,7 @@
 
 # WattNode WND-M1-MB assessed setup notes
 
-Status: documentation assessment; bench validation not yet performed.
+Status: register research. WattNode operation has been confirmed; complete register-set and installation-specific validation remain open. See CURRENT-STATUS.md.
 
 Machine-readable future bench profile: `artifacts/device-profiles/to-test/wattnode-wnd-m1-mb.yaml`. It is deliberately marked non-deployable and contains promotion gates for later hardware testing.
 

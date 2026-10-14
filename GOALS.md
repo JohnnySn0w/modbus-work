@@ -14,7 +14,7 @@ Reviewed 2026-09-29. [Current support and evidence](CURRENT-STATUS.md) is the im
 - [x] Unified configuration view, unavailable-target banner, responsive register row heights and consistent columns.
 - [x] Dedicated troubleshooting, system theme/region units and safe polling toggle.
 - [x] Polygon branding, Brandon font, seven device photos and vector application icon.
-- [x] Offline device manuals; HMD65 alternate float bank; ATI F12/PAA Modbus Bridge candidate and status decoding.
+- [x] Offline device manuals; HMD65 non-metric float bank; generic ATI F12 Modbus Bridge profile and status decoding.
 - [x] Approximately 90% coverage with focused regressions; current headless results are recorded in docs/RUST-COVERAGE.md.
 
 ## Hardware acceptance still open
@@ -40,6 +40,6 @@ Reviewed 2026-09-29. [Current support and evidence](CURRENT-STATUS.md) is the im
 - [ ] Firmware image and exact target model/revision; verified address/range and erase policy.
 - [ ] Firmware preflight, protected settings preservation, exclusive transport handoff, CLI programming/verification, rediscovery and recovery tests.
 - [ ] Full Modbus Bridge and IAQ Plus user-guide PDFs; separate ATI Modbus PDF.
-- [ ] Review remaining parity items before declaring a complete Python replacement.
+- [ ] Complete the explicitly listed native device and firmware workflows; the retired prototype is not a supported application.
 
 Full historical checklists and progress are preserved under docs/archive/2026-09-10-before-documentation-pass/. Previously supplied artwork and completed adapter acceptance are no longer listed as missing.

@@ -10,10 +10,10 @@ struct Case {
 }
 
 #[test]
-fn every_python_register_decode_case_matches_rust() {
+fn historical_register_decode_cases_remain_compatible() {
     let reference = Reference::bundled().unwrap();
     let cases: Vec<Case> =
-        serde_json::from_str(include_str!("../assets/python-register-cases.json")).unwrap();
+        serde_json::from_str(include_str!("../assets/register-decode-cases.json")).unwrap();
     assert_eq!(cases.len(), 68 * 8);
     for case in cases {
         let register = &reference.registers[&case.device][case.index];
@@ -29,7 +29,7 @@ fn every_python_register_decode_case_matches_rust() {
 }
 
 #[test]
-fn python_device_actions_have_their_reference_data() {
+fn device_actions_have_their_reference_data() {
     let reference = Reference::bundled().unwrap();
     for key in [
         "synetica_usb",
@@ -64,7 +64,7 @@ fn python_device_actions_have_their_reference_data() {
 #[test]
 fn bundled_devices_contain_no_staged_values_or_facts() {
     let reference: serde_json::Value =
-        serde_json::from_str(include_str!("../assets/python-reference.json")).unwrap();
+        serde_json::from_str(include_str!("../assets/reference.json")).unwrap();
     for device in reference["devices"].as_object().unwrap().values() {
         assert!(device.get("facts").is_none());
         for reading in device["readouts"].as_array().unwrap() {

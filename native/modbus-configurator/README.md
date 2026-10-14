@@ -16,11 +16,10 @@ The package smoke test runs the actual extracted executable with isolated applic
 
 [Operator guide](../../docs/OPERATOR-GUIDE.md) covers configuration, history and settings. [Current support](../../CURRENT-STATUS.md) distinguishes implementations from physical acceptance. Storage is `%LOCALAPPDATA%/Polygon/Device Configurator/` (Settings.json, Selected.tsv, Backups).
 
-Development reference regeneration:
+## Reference data maintenance
 
-```powershell
-python tools/export_native_reference.py
-python tools/export_native_reference.py --check
-```
+Edit `assets/reference.json` for device descriptions, register presentation, decoding labels and radio metadata. Edit `assets/catalog.json` and the referenced CSV/TSV files for selectable device profiles. These serve different purposes; keep overlapping addresses, types and units consistent.
 
-Run these from repository root with the development Python environment. Reference generation includes reviewed native extensions. Device PDF mappings are in reference::manuals; extraction is an explicit embedded-path allowlist. Never add credential-bearing transcripts to release assets. Firmware updates and native IAQ workflows remain pending.
+`assets/register-decode-cases.json` preserves 544 decoder expectations captured during migration. These fixtures do not depend on the retired Python application. Run the Rust test suite after reference changes; extend focused catalog/reference tests for new behavior.
+
+Device PDF mappings are in `src/reference_files.rs`; extraction uses an explicit embedded-path allowlist. Never add credential-bearing transcripts to release assets. Firmware updates and native IAQ workflows remain pending.

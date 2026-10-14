@@ -8,7 +8,7 @@ Configuration files use validated TSV and durable saves. Programming refreshes i
 
 Last-good display retention is separate from fresh acquisition history. Failed samples never fabricate zero or reinsert retained values as fresh history. USB route identity and point definition distinguish history series. Display units do not change native data.
 
-Native reference assets contain descriptions, maps, photos and manuals, not staged measurements. The generated Python baseline is extended with reviewed ATI/HMD65 additions. The UI still contains some per-model presentation logic; a completely data-driven device framework is an evolution goal, not an achieved claim.
+Native reference assets contain descriptions, maps, photos and manuals, not staged measurements. The maintained reference contract is native/modbus-configurator/assets/reference.json; historical decoder cases remain regression fixtures. The UI still contains some per-model presentation logic; a completely data-driven device framework is an evolution goal, not an achieved claim.
 
 IAQ console handling and firmware service integration are future modules. The [firmware design](FIRMWARE-UPDATES.md) requires exclusive handoff from normal polling to the external programmer and back. See [native build guide](../native/modbus-configurator/README.md).
 

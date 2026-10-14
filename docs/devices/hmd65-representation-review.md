@@ -1,8 +1,8 @@
 > Research notes, not operating instructions. Recommendations without cited technical support are unverified. Hardware-specific setup and troubleshooting: **TBD** unless a step is explicitly supported by a cited manufacturer source.
 
-# HMD65 representations and ATI F12/PAA support
+# HMD65 and ATI F12 register representations
 
-Updated 2026-09-10. Documentation candidates; remote hardware verification remains pending. No hardware programming was performed for this change.
+Register research. See CURRENT-STATUS.md for current hardware evidence; the full manufacturer map below includes registers intentionally excluded from default profiles.
 
 ## HMD65
 
@@ -23,13 +23,13 @@ Device status is 513, error code is **514-515** (two words), RH status is 518, a
 
 Prefer native IEEE-754 float32 where available. It preserves the native representation and avoids the quantization and saturation of scaled integer registers. It does not improve sensor accuracy. Each float uses two Modbus words. Integer banks use a scale factor of 100 and can saturate at 32767.
 
-The application offers separate metric and non-metric configuration profiles. The display-unit controls and optional native-value comparison change presentation only; they do not rewrite registers or saved native data. HH word order remains unverified for HMD65 floating-point measurements. Registers 514-515, 518 and 519 are excluded from the supplied Modbus Bridge tables and direct adapter polling profiles. Both Modbus Bridge profiles use one-based manual register numbers and contain eight entries. This configuration convention does not change the manufacturer reference addresses or direct Modbus requests.
+Only the non-metric HMD65 configuration profile is selectable; metric definitions remain for reference. The display-unit controls and optional native-value comparison change presentation only; they do not rewrite registers or saved native data. HH word order remains unverified for HMD65 floating-point measurements. Registers 514-515, 518 and 519 are excluded from the supplied Modbus Bridge tables and direct adapter polling profiles. Both Modbus Bridge profiles use one-based manual register numbers and contain seven entries, excluding wet-bulb temperature and enthalpy. This configuration convention does not change the manufacturer reference addresses or direct Modbus requests.
 
 Source: https://docs.vaisala.com/r/M212264EN-B/en-US/GUID-BD253180-F696-448F-906C-0528DA9AED31
 
-## ATI F12 with PAA module
+## ATI F12
 
-The initial profile uses the reviewed D12/F12 Modbus map: 13 Modbus Bridge points, low-word-first float32 (HL), concentration, temperature, loop output and status. The original 40001-style register notation is normalized to zero-based PDU addresses; primary concentration 40043-40044 is PDU 42-43.
+The current profile uses the reviewed D12/F12 Modbus map: eight Modbus Bridge points, low-word-first float32 (HL), concentration, temperature, loop output and status. The original 40001-style register notation is normalized to zero-based PDU addresses; primary concentration 40043-40044 is PDU 42-43.
 
 The transmitter register map is separate from the PAA sensor variant so additional gases can be added later. Concentration units and range must be verified against the installed sensor; the application does not assume ppm. Defaults documented in the source are address 1, 9600 baud, 8N1; a TSV does not configure serial framing.
 

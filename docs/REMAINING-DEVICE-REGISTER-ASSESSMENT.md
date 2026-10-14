@@ -1,10 +1,10 @@
 > Research notes, not operating instructions. Recommendations without cited technical support are unverified. Hardware-specific setup and troubleshooting: **TBD** unless a step is explicitly supported by a cited manufacturer source.
 
-> Review 2026-09-10: documentation-derived register/bench planning material. Physical HMD65, WattNode and ATI acceptance remains pending. ATI F12/PAA now has a native Modbus Bridge profile; direct ATI adapter support is still pending. Current support: [status](../CURRENT-STATUS.md).
+> Current selection and hardware verification are maintained in [CURRENT-STATUS.md](../CURRENT-STATUS.md). This document describes source register maps, including devices not selectable in the application.
 
 # Remaining device register assessment
 
-These tables are documentation-derived starting points. They have not been bench-tested with the listed hardware.
+These tables describe documentation-derived register sets. A reference map is not the same as the selected default profile or a claim of complete hardware validation.
 
 | Device | Table status | Integration note |
 |---|---|---|

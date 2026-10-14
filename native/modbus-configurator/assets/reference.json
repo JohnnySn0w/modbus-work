@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
   "source": [
-    "app/catalog.py",
-    "app/registers.py",
-    "app/regions.py"
+    "docs/reference/README.md",
+    "artifacts/register-tables",
+    "artifacts/bridge-config"
   ],
   "devices": {
     "synetica_usb": {

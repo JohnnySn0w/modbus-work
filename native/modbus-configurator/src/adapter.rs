@@ -1,4 +1,4 @@
-//! Bounded, read-only USB-COMi/FTDI discovery, matching app/probe.py.
+//! Bounded, read-only discovery for USB-COMi and FTDI serial adapters.
 use crate::contract::PortInfo;
 use serde::{Deserialize, Serialize};
 use std::{

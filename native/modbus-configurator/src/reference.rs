@@ -1,4 +1,4 @@
-//! Python application's generated UI/reference contract (no Python at runtime).
+//! Bundled device descriptions and register reference contract.
 use serde::Deserialize;
 use std::collections::BTreeMap;
 
@@ -120,12 +120,12 @@ impl Register {
 }
 impl Reference {
     pub fn bundled() -> Result<Self, String> {
-        let reference: Self = serde_json::from_str(include_str!("../assets/python-reference.json"))
+        let reference: Self = serde_json::from_str(include_str!("../assets/reference.json"))
             .map_err(|e| e.to_string())?;
         if reference.schema_version != 1
             || !reference.regions.contains_key(&reference.default_region)
         {
-            return Err("Unsupported Python reference contract".into());
+            return Err("Unsupported reference contract".into());
         }
         Ok(reference)
     }
