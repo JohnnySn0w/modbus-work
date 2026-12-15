@@ -278,3 +278,59 @@ fn communication_timeline_is_bounded_transferable_and_does_not_replace_status() 
     let settings: Preferences = serde_json::from_str(r#"{"automatic_polling": false}"#).unwrap();
     assert_eq!(settings.communication.read_all_seconds, 180);
 }
+
+#[test]
+fn communication_limits_can_be_changed_reset_and_reloaded() {
+    let mut a = app();
+    let root = std::env::temp_dir().join(format!("communication-settings-{}", std::process::id()));
+    a.storage_root = Ok(root.clone());
+    let ctx = egui::Context::default();
+    ctx.style_mut(|s| s.animation_time = 0.0);
+    a.technician.page = technician_view::Page::Settings;
+    click(&mut a, &ctx, "Advanced communication settings");
+    let text = draw(&mut a, &ctx);
+    assert!(text.contains("Initial console response") && text.contains("Read All response"));
+    let default_budget = a.preferences.communication.automatic_scan_budget;
+    click(&mut a, &ctx, "Allow extra scan time for sensor retries");
+    click(&mut a, &ctx, "United Kingdom");
+    a.load_preferences();
+    assert_ne!(
+        a.preferences.communication.automatic_scan_budget,
+        default_budget
+    );
+    assert_eq!(a.preferences.units, units::Preset::Uk);
+    a.preferences.communication.initial_seconds = 119;
+    click(&mut a, &ctx, "Reset communication defaults");
+    a.load_preferences();
+    assert_eq!(
+        a.preferences.communication.automatic_scan_budget,
+        default_budget
+    );
+    assert_ne!(a.preferences.communication.initial_seconds, 119);
+    assert_eq!(a.preferences.units, units::Preset::Uk);
+    assert!(
+        a.replay_log
+            .iter()
+            .any(|s| s.contains("Communication settings changed"))
+    );
+    std::fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn timeline_and_offline_help_are_read_only_until_requested() {
+    let mut a = app();
+    a.technician.page = technician_view::Page::Console;
+    let ctx = egui::Context::default();
+    ctx.style_mut(|s| s.animation_time = 0.0);
+    click(&mut a, &ctx, "Live communication timeline");
+    assert!(draw(&mut a, &ctx).contains("No communication events yet"));
+    a.communication_log.push("Read response received".into());
+    assert!(draw(&mut a, &ctx).contains("Read response received"));
+    click(&mut a, &ctx, "Offline diagnostics");
+    assert!(draw(&mut a, &ctx).contains("Run offline prompt replay"));
+    assert!(a.active.is_none());
+    let before = a.next_id;
+    click(&mut a, &ctx, "Run offline prompt replay");
+    assert_eq!(a.next_id, before + 1);
+    assert!(a.active.is_none(), "Replay must not occupy the serial port");
+}

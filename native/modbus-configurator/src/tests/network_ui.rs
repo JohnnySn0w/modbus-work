@@ -2,6 +2,34 @@
 use super::*;
 
 #[test]
+fn generic_editor_keeps_empty_drafts_out_of_the_saved_table() {
+    let mut a = app();
+    let root = std::env::temp_dir().join(format!("generic-draft-{}", std::process::id()));
+    a.storage_root = Ok(root.clone());
+    let ctx = egui::Context::default();
+    ctx.style_mut(|s| s.animation_time = 0.0);
+    a.technician.page = technician_view::Page::Configurations;
+    draw(&mut a, &ctx);
+    let model = a.profiles[a.network_devices[0].profile].info.model.clone();
+    click(&mut a, &ctx, &model);
+    click(&mut a, &ctx, "Generic");
+    click(&mut a, &ctx, "Register entries · 1 selected");
+    click(&mut a, &ctx, "Add register");
+    let table = a.loaded_config.clone();
+    assert_eq!(a.network_devices[0].points.len(), 2);
+    click(&mut a, &ctx, "Clear selection");
+    assert!(draw(&mut a, &ctx).contains("Network needs attention"));
+    assert_eq!(a.loaded_config, table);
+    click(&mut a, &ctx, "Select all");
+    assert_eq!(a.network_devices[0].points.len(), 2);
+    click(&mut a, &ctx, "Remove register");
+    assert_eq!(a.network_devices[0].custom_rows.len(), 1);
+    assert_eq!(a.loaded_config.as_ref().unwrap().lines().count(), 2);
+    assert!(a.queued.is_none());
+    std::fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
 fn generic_rows_share_columns_and_invalid_fields_keep_their_input() {
     let mut device = modbus_configurator::network::Device::generic(1);
     device

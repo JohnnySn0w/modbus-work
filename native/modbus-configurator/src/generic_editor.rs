@@ -107,8 +107,7 @@ pub fn show(ui: &mut egui::Ui, device: &mut Device, available: usize) {
                 });
         });
     if let Some(point) = remove {
-        device.custom_rows.remove(&point);
-        device.points.remove(&point);
+        device.remove_custom_register(point);
     }
     if ui
         .add_enabled(

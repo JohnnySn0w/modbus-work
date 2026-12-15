@@ -10,15 +10,25 @@ pub struct Device {
     pub points: BTreeSet<u8>,
     /// Original rows for an imported device without an unambiguous catalog match.
     pub custom_rows: BTreeMap<u8, String>,
+    /// Local register key to original bridge item, independent of slave address.
+    imported_items: BTreeMap<u8, u8>,
 }
 
 impl Device {
+    /// A new register may reuse a deleted key but must not inherit its DSP position.
+    pub fn remove_custom_register(&mut self, point: u8) {
+        self.custom_rows.remove(&point);
+        self.points.remove(&point);
+        self.imported_items.remove(&point);
+    }
+
     /// Start a manually defined sensor without assigning a catalog identity.
     pub fn generic(slave: u8) -> Self {
         Self {
             profile: usize::MAX,
             slave,
             points: [1].into(),
+            imported_items: BTreeMap::new(),
             custom_rows: [(1, format!("1\t{slave}\tHold\t0\tU16\tHH\t1\tInt"))].into(),
         }
     }
@@ -29,6 +39,7 @@ impl Device {
             profile,
             slave,
             points: profiles[profile].rows.keys().copied().collect(),
+            imported_items: BTreeMap::new(),
             custom_rows: BTreeMap::new(),
         }
     }
@@ -62,9 +73,11 @@ pub fn compose(devices: &[Device], profiles: &[Profile]) -> Result<String, Strin
             if fields.len() != 8 {
                 return Err("Each register entry requires eight fields.".into());
             }
-            fields[0] = (rows.len() + 1).to_string();
             fields[1] = device.slave.to_string();
-            rows.push(fields.join("\t"));
+            rows.push((
+                device.imported_items.get(point).copied().unwrap_or(u8::MAX),
+                fields,
+            ));
         }
     }
     if rows.len() > 32 {
@@ -74,6 +87,16 @@ pub fn compose(devices: &[Device], profiles: &[Profile]) -> Result<String, Strin
             rows.len() - 32
         ));
     }
+    // Stable sorting keeps new entries in editor order after the retained rows.
+    rows.sort_by_key(|(item, _)| *item);
+    let rows: Vec<_> = rows
+        .into_iter()
+        .enumerate()
+        .map(|(index, (_, mut fields))| {
+            fields[0] = (index + 1).to_string();
+            fields.join("\t")
+        })
+        .collect();
     let table = format!(
         "Item\tID\tReg\tAddr\tData\tWord\tMult\tRead\r\n{}\r\n",
         rows.join("\r\n")
@@ -125,6 +148,7 @@ pub fn recognize(table: &str, profiles: &[Profile]) -> Option<Vec<Device>> {
                     profile: index,
                     slave,
                     points,
+                    imported_items: BTreeMap::new(),
                     custom_rows: BTreeMap::new(),
                 })
             })
@@ -160,14 +184,32 @@ pub fn editable(table: &str, profiles: &[Profile]) -> Result<Vec<Device>, String
                 "Item\tID\tReg\tAddr\tData\tWord\tMult\tRead\r\n{}\r\n",
                 rows.values().cloned().collect::<Vec<_>>().join("\r\n")
             );
-            Ok(recognize(&subset, profiles)
-                .and_then(|mut devices| devices.pop())
-                .unwrap_or_else(|| Device {
+            if let Some(mut device) = recognize(&subset, profiles).and_then(|mut list| list.pop()) {
+                // Catalog keys may differ from both the incoming order and the bridge items.
+                let catalog = &profiles[device.profile].rows;
+                for (&item, row) in &rows {
+                    let point = device
+                        .points
+                        .iter()
+                        .find(|point| {
+                            catalog[point]
+                                .split('\t')
+                                .skip(2)
+                                .eq(row.split('\t').skip(2))
+                        })
+                        .ok_or("Imported register does not match the selected profile.")?;
+                    device.imported_items.insert(*point, item);
+                }
+                Ok(device)
+            } else {
+                Ok(Device {
                     profile: usize::MAX,
                     slave,
                     points: rows.keys().copied().collect(),
+                    imported_items: rows.keys().map(|&item| (item, item)).collect(),
                     custom_rows: rows,
-                }))
+                })
+            }
         })
         .collect()
 }

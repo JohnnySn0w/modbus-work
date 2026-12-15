@@ -155,3 +155,43 @@ fn editable_custom_rows_round_trip_alongside_known_and_repeated_models() {
     assert_eq!(table_rows(&edited).unwrap().len(), 15);
     assert!(editable("invalid", &profiles).is_err());
 }
+
+#[test]
+fn imported_items_keep_dsp_order_across_slave_and_register_edits() {
+    let profiles = bundled().unwrap();
+    let profile = profiles.iter().find(|p| p.info.id == "dpt146").unwrap();
+    let known = |point, item| {
+        let row = &profile.rows[&point];
+        format!(
+            "{item}\t9\t{}",
+            row.split('\t').skip(2).collect::<Vec<_>>().join("\t")
+        )
+    };
+    let original = format!(
+        "Item\tID\tReg\tAddr\tData\tWord\tMult\tRead\r\n{}\r\n2\t3\tInput\t4000\tU16\tHH\t1\tInt\r\n{}\r\n4\t3\tInput\t5000\tU16\tHH\t1\tInt\r\n",
+        known(2, 1),
+        known(1, 3)
+    );
+    let mut devices = modbus_configurator::network::editable(&original, &profiles).unwrap();
+    assert!(devices[0].custom_rows.is_empty());
+    assert_eq!(compose(&devices, &profiles).unwrap(), original);
+    devices[0].slave = 27;
+    devices[1].slave = 7;
+    let row = devices[1].custom_rows.get_mut(&2).unwrap();
+    *row = row.replace("4000", "4010");
+    let expected = original
+        .replace("\t9\tHold", "\t27\tHold")
+        .replace("\t3\tInput", "\t7\tInput")
+        .replace("4000", "4010");
+    assert_eq!(compose(&devices, &profiles).unwrap(), expected);
+    devices[0].points.insert(3);
+    assert!(compose(&devices, &profiles).unwrap().starts_with(&expected));
+    devices[1].remove_custom_register(2);
+    devices[1]
+        .custom_rows
+        .insert(2, "2\t7\tInput\t6000\tU16\tHH\t1\tInt".into());
+    devices[1].points.insert(2);
+    let edited = compose(&devices, &profiles).unwrap();
+    assert!(edited.contains("3\t7\tInput\t5000"));
+    assert!(edited.contains("5\t7\tInput\t6000"));
+}

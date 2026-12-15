@@ -6,6 +6,8 @@ The editor supports one to 32 device entries, including repeated models. Each en
 
 The combined TSV assigns unique point numbers while preserving each selected register's address, data type, word order, multiplier and read mode. Existing backup, review, queued programming and readback verification apply to the complete table.
 
+Editing a slave address keeps imported entries in their original order, even when several slaves alternate in the table. New registers follow the retained entries. Removing an entry closes the gap and shifts later point numbers. Review the DSP channel assignments before programming after a removal or model change.
+
 Models are configured by the operator, not discovered from Modbus responses. Successful reads do not establish sensor identity or prove that the selected model is correct. Catalog matching on an imported TSV describes the configuration only. Custom or ambiguous tables are preserved; each slave becomes an editable entry without guessing a model or dropping rows.
 
 On the Devices map, ambiguous entries say **Custom register set, please select device**. Open **View device** and choose **Device type for this session** to interpret a partial/custom register set. This choice is kept in memory for that slave and exact table, and cleared when a different physical Modbus Bridge supplies results. It does not program the Modbus Bridge or change stored readings. Names and native units apply only to entries whose register address, function, encoding, word order, multiplier and read mode match the selected catalog definition. Other values remain numeric with **units unknown**. Read OK, exceptions and stale timestamps describe acquisition; they do not confirm or disprove physical model identity.
