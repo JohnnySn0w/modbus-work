@@ -7,6 +7,15 @@ pub const ORANGE: Color32 = Color32::from_rgb(221, 117, 0);
 pub const BLACK: Color32 = Color32::from_rgb(29, 29, 27);
 pub const DARK_BLUE: Color32 = Color32::from_rgb(31, 99, 129);
 
+/// Use the medium control face for section titles below the page heading.
+pub fn section(ui: &mut egui::Ui, title: impl Into<String>) {
+    ui.label(
+        egui::RichText::new(title)
+            .text_style(egui::TextStyle::Button)
+            .size(20.0),
+    );
+}
+
 /// Emphasize closed sections while preserving native expansion and keyboard behavior.
 pub fn collapsing<R>(
     ui: &mut egui::Ui,
@@ -28,7 +37,9 @@ pub fn collapsing_id<R>(
     let open =
         egui::collapsing_header::CollapsingState::load_with_default_open(ui.ctx(), id, false)
             .is_open();
-    let mut text = egui::RichText::new(title).size(18.0).strong();
+    let mut text = egui::RichText::new(title)
+        .text_style(egui::TextStyle::Button)
+        .size(18.0);
     if !open {
         text = text.color(if ui.visuals().dark_mode {
             CYAN
@@ -53,7 +64,11 @@ pub fn badge(ui: &mut egui::Ui, label: &str, warning: bool) {
         .corner_radius(4)
         .inner_margin(egui::Margin::symmetric(8, 3))
         .show(ui, |ui| {
-            ui.label(egui::RichText::new(label).color(Color32::WHITE).strong());
+            ui.label(
+                egui::RichText::new(label)
+                    .color(if warning { BLACK } else { Color32::WHITE })
+                    .strong(),
+            );
         });
 }
 
@@ -67,7 +82,9 @@ pub fn apply_theme(ctx: &egui::Context, dark: bool) {
     v.override_text_color = Some(DARK_GREY);
     v.weak_text_color = Some(DARK_GREY);
     v.hyperlink_color = DARK_BLUE;
-    v.selection.bg_fill = CYAN;
+    let selection = Color32::from_rgb(208, 240, 253);
+    v.warn_fg_color = Color32::from_rgb(148, 71, 0);
+    v.selection.bg_fill = selection;
     v.selection.stroke = Stroke::new(1.0, BLACK);
     v.widgets.noninteractive.bg_stroke = Stroke::new(1.0, LOGO_GREY);
     v.widgets.inactive.bg_fill = Color32::WHITE;
@@ -77,8 +94,8 @@ pub fn apply_theme(ctx: &egui::Context, dark: bool) {
     v.widgets.hovered.weak_bg_fill = Color32::WHITE;
     v.widgets.hovered.bg_stroke = Stroke::new(1.5, DARK_BLUE);
     v.widgets.hovered.fg_stroke = Stroke::new(1.0, DARK_BLUE);
-    v.widgets.active.bg_fill = CYAN;
-    v.widgets.active.weak_bg_fill = CYAN;
+    v.widgets.active.bg_fill = selection;
+    v.widgets.active.weak_bg_fill = selection;
     v.widgets.active.fg_stroke = Stroke::new(1.0, BLACK);
     if dark {
         v = egui::Visuals::dark();
@@ -101,7 +118,7 @@ pub fn apply_theme(ctx: &egui::Context, dark: bool) {
         v.widgets.active.bg_fill = DARK_BLUE;
         v.widgets.active.weak_bg_fill = DARK_BLUE;
         v.widgets.active.bg_stroke = Stroke::new(1.5, CYAN);
-        v.warn_fg_color = ORANGE;
+        v.warn_fg_color = Color32::from_rgb(255, 165, 70);
     }
     ctx.set_visuals(v);
 }
@@ -111,10 +128,17 @@ pub fn attention(ui: &mut egui::Ui, title: &str, detail: &str) {
     egui::Frame::default()
         .fill(ORANGE.gamma_multiply(0.12))
         .stroke(Stroke::new(1.0, ORANGE))
-        .inner_margin(12.0)
+        .inner_margin(8.0)
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
-            ui.add(egui::Label::new(egui::RichText::new(title).strong()).wrap());
+            ui.add(
+                egui::Label::new(
+                    egui::RichText::new(title)
+                        .text_style(egui::TextStyle::Button)
+                        .size(17.0),
+                )
+                .wrap(),
+            );
             ui.add(egui::Label::new(detail).wrap());
         });
 }
@@ -154,11 +178,11 @@ pub fn typography(ctx: &egui::Context) {
         .families
         .get_mut(&egui::FontFamily::Proportional)
         .unwrap()
-        .insert(0, "Brandon Light".into());
+        .insert(0, "Brandon Regular".into());
     ctx.set_fonts(fonts);
     ctx.style_mut(|style| {
         for (text_style, size, name) in [
-            (egui::TextStyle::Body, 16.0, "Brandon Light"),
+            (egui::TextStyle::Body, 16.0, "Brandon Regular"),
             (egui::TextStyle::Small, 14.0, "Brandon Regular"),
             (egui::TextStyle::Button, 15.0, "Brandon Medium"),
             (egui::TextStyle::Heading, 26.0, "Brandon Bold"),

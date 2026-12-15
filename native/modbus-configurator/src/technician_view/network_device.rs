@@ -70,7 +70,7 @@ impl TechnicianView {
                             if let Some(error) = error
                                 && !self.errors_acknowledged
                             {
-                                ui.colored_label(crate::brand::ORANGE, &error.message);
+                                ui.colored_label(ui.visuals().warn_fg_color, &error.message);
                             }
                         });
                     });

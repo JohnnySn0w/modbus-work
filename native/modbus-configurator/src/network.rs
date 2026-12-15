@@ -13,6 +13,16 @@ pub struct Device {
 }
 
 impl Device {
+    /// Start a manually defined sensor without assigning a catalog identity.
+    pub fn generic(slave: u8) -> Self {
+        Self {
+            profile: usize::MAX,
+            slave,
+            points: [1].into(),
+            custom_rows: [(1, format!("1\t{slave}\tHold\t0\tU16\tHH\t1\tInt"))].into(),
+        }
+    }
+
     /// Select the reviewed entries for a model; callers may deselect individual entries.
     pub fn new(profile: usize, slave: u8, profiles: &[Profile]) -> Self {
         Self {
@@ -35,7 +45,7 @@ pub fn compose(devices: &[Device], profiles: &[Profile]) -> Result<String, Strin
         if !(1..=247).contains(&device.slave) || !slaves.insert(device.slave) {
             return Err("Each device needs a different slave address from 1 to 247.".into());
         }
-        let source_rows = if device.custom_rows.is_empty() {
+        let source_rows = if device.custom_rows.is_empty() && device.profile != usize::MAX {
             &profiles
                 .get(device.profile)
                 .ok_or("Unknown sensor model.")?
@@ -49,6 +59,9 @@ pub fn compose(devices: &[Device], profiles: &[Profile]) -> Result<String, Strin
         for point in &device.points {
             let row = source_rows.get(point).ok_or("Unknown register entry.")?;
             let mut fields: Vec<String> = row.split('\t').map(str::to_owned).collect();
+            if fields.len() != 8 {
+                return Err("Each register entry requires eight fields.".into());
+            }
             fields[0] = (rows.len() + 1).to_string();
             fields[1] = device.slave.to_string();
             rows.push(fields.join("\t"));

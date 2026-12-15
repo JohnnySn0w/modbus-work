@@ -2,8 +2,15 @@
 use super::*;
 impl Configurator {
     pub(super) fn line_configuration(&mut self, ui: &mut egui::Ui, source: Option<&PortInfo>) {
-        crate::brand::collapsing(ui, "RS-485 line settings", |ui| {
-            ui.label("Shared by every sensor on the Modbus Bridge's RS-485 bus. These settings are separate from the point-table file.");
+        let title = self
+            .line_settings
+            .as_ref()
+            .filter(|_| source.is_some())
+            .map_or_else(
+                || "RS-485 line settings".to_owned(),
+                |line| format!("RS-485 · {}", line.summary()),
+            );
+        crate::brand::collapsing_id(ui, "RS-485 line settings", title, |ui| {
             if ui
                 .add_enabled(
                     self.ports
@@ -21,7 +28,6 @@ impl Configurator {
                 ui.weak("Waiting for line settings from the Modbus Bridge.");
                 return;
             };
-            ui.weak(format!("On Modbus Bridge: {}", current.summary()));
             let busy = self.foreground_busy() || self.programming_blocked;
             let draft = self.line_draft.get_or_insert(current.clone());
             egui::Grid::new("bridge-line-settings")

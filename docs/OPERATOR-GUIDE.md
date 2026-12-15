@@ -30,11 +30,14 @@ Use **Custom profiles** to save a named interpretation for matching register set
 
 ## Configure the Modbus Bridge
 
-1. Open Configuration and wait for a verified target. An orange banner identifies an unavailable target; hardware actions stay disabled.
-2. Configuration starts with one device entry. Choose its model and slave address, then use **Add device** for more sensors (up to 32 devices and 32 register entries total). There is no separate single-device mode. You can also open a configuration file or saved backup: each slave becomes an editable entry, with unmatched rows preserved as a custom register set. Selection alone does not write.
-3. Review changed/removed/added points and communication requirements. Edit Sensor slave address to match the physical sensor. Candidate profiles are not evidence of physical qualification. Use the separate RS-485 line settings editor for downstream baud, parity and framing; tab-separated configuration files (.tsv) do not contain those settings. See [Modbus Bridge line configuration](E5-LINE-CONFIGURATION.md).
-4. Program Modbus Bridge queues behind an active automatic read. The application reads the identity and current table again, requires a successfully saved backup, writes with acknowledgements and verifies exported contents.
-5. Inspect fresh readings after completion. On an interrupted or uncertain write, recover/check the console and review the saved backup before a restore. The application does not automatically restore an earlier configuration.
+Open **Configuration**. You can edit and save a table offline. Connect and switch on the Modbus Bridge before backing up or programming it.
+
+- **Step 0 — Serial line settings**. Match the baud rate, data bits, parity and stop bits across all devices. Apply [serial settings](E5-LINE-CONFIGURATION.md) separately. Configuration files do not include them.
+- **Step 1 — Choose devices and registers**. Select a model or choose **Generic** for manual entry. Set **Slave address** to match the sensor. Use **Add device** for additional sensors. The network supports up to 32 devices and 32 register entries in total. Opening a file or backup loads an editable table.
+- **Step 2 — Review changes**. Check additions, removals and changed entries. Expand **Save or copy configuration** to keep a separate copy.
+- **Step 3 — Program Modbus Bridge**. Programming waits for any active read. The application checks the target, backs up its current table, writes the selected entries and verifies the result.
+
+Check for fresh readings after programming. If a write is interrupted, check the console and review the backup before restoring it. Restoration is manual.
 
 Metric HMD65 profile selection and its metric register-reference section are hidden. Use the HMD65 non-metric profile for new configurations. Existing tables, saved backups and received readings remain readable without conversion. IAQ reference and troubleshooting sections are hidden.
 

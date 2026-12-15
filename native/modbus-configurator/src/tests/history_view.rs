@@ -56,7 +56,7 @@ fn failed_only_series_keeps_timestamp_status_and_real_zero_stays_successful() {
     assert!(text.contains("No successful samples"));
     history.samples.push_back(sample("pressure", Some(0.0)));
     let text = render(&mut view, &history);
-    assert!(text.contains("Observed range: 0.000 to 0.000"));
+    assert!(text.contains("Range 0.000 to 0.000"));
 }
 
 #[test]
@@ -73,7 +73,7 @@ fn adapter_series_names_distinguish_points_and_chart_has_scales() {
         ..Default::default()
     };
     let text = render(&mut HistoryView::default(), &history);
-    assert!(text.contains("Native units: °C"), "{text}");
+    assert!(text.contains("Last successful reading 23.500 °C"), "{text}");
     assert!(text.contains("Elapsed time from first sample"));
 }
 

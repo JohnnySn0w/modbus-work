@@ -50,10 +50,10 @@ impl TechnicianView {
                 ui.add_space(16.0);
                 ui.vertical(|ui| {
                     ui.strong("Documentation");
-                    if reference.registers.contains_key(&key)
-                        && key != "hmd65"
+                    if !map_rows(reference, profiles, &key).is_empty()
                         && ui.button("Register map").clicked()
                     {
+                        self.search.clear();
                         self.page = Page::Registers(key.clone());
                     }
                     for (title, path) in reference::manuals(&key) {
@@ -492,27 +492,31 @@ impl TechnicianView {
             "",
             Page::Detail(key.clone()),
         );
-        if self.reference_context && key == "hmd65" {
-            return actions;
-        }
         ui.horizontal(|ui| {
             ui.label("Find");
             ui.text_edit_singleline(&mut self.search);
         });
         ui.horizontal_wrapped(|ui| {
             ui.label("Address notation");
-            ui.selectable_value(&mut self.one_based_addresses, false, "Zero-based address");
-            ui.selectable_value(&mut self.one_based_addresses, true, "1-based");
-            ui.weak("Display only · manual addresses and programmed settings stay unchanged");
+            ui.selectable_value(&mut self.one_based_addresses, false, "Zero-based");
+            ui.selectable_value(&mut self.one_based_addresses, true, "One-based");
+            ui.weak("Display only. Programmed addresses stay unchanged.");
         });
         if self.reference_context {
             ui.weak("Manufacturer register definitions · native units");
             let query = self.search.to_lowercase();
-            if let Some(registers) = reference.registers.get(&key) {
+            let registers = map_rows(reference, profiles, &key);
+            if registers.is_empty() {
+                ui.label("No register map available for this device.");
+            } else {
                 egui::ScrollArea::horizontal()
                     .auto_shrink([false, true])
                     .show(ui, |ui| {
-                        let widths = [180.0, 75.0, 75.0, 95.0, 60.0, 90.0, 320.0];
+                        let mut widths = [180.0, 75.0, 90.0, 105.0, 60.0, 90.0, 320.0];
+                        widths[6] += (ui.available_width()
+                            - widths.iter().sum::<f32>()
+                            - ui.spacing().item_spacing.x * 6.0)
+                            .max(0.0);
                         ui.horizontal_top(|ui| {
                             for (label, width) in [
                                 "Register",
@@ -522,7 +526,7 @@ impl TechnicianView {
                                 } else {
                                     "Address (zero-based)"
                                 },
-                                "Data type / word order",
+                                "Type / order",
                                 "Access",
                                 "Units",
                                 "Description",
@@ -581,7 +585,7 @@ impl TechnicianView {
         if let Some(registers) = reference.registers.get(&key) {
             // Keep technical columns readable; give wider windows to descriptive text.
             let mut widths = [
-                180.0, 65.0, 65.0, 95.0, 60.0, 80.0, 100.0, 110.0, 160.0, 240.0,
+                155.0, 60.0, 83.0, 86.0, 54.0, 75.0, 76.0, 110.0, 113.0, 180.0,
             ];
             let extra = (ui.available_width()
                 - widths.iter().sum::<f32>()
@@ -603,7 +607,7 @@ impl TechnicianView {
                                 } else {
                                     "Address (zero-based)"
                                 },
-                                "Data type / word order",
+                                "Type / order",
                                 "Access",
                                 "Readout",
                                 "Since last read",

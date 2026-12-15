@@ -59,11 +59,7 @@ impl Configurator {
                             .desired_height(6.0),
                     );
                 } else {
-                    let (rect, _) = ui.allocate_exact_size(
-                        egui::vec2(ui.available_width(), 6.0),
-                        egui::Sense::hover(),
-                    );
-                    ui.painter().rect_filled(rect, 3.0, brand::LOGO_GREY);
+                    ui.add_space(6.0);
                 }
             });
     }
@@ -94,8 +90,8 @@ impl Configurator {
                 egui::Frame::central_panel(&ctx.style()).inner_margin(egui::Margin {
                     left: 24,
                     right: 6,
-                    top: 24,
-                    bottom: 24,
+                    top: 14,
+                    bottom: 12,
                 }),
             )
             .show(ctx, |ui| {
@@ -198,12 +194,9 @@ impl Configurator {
                                 },
                             );
                         });
-                        ui.add_space(12.0);
+                        ui.add_space(6.0);
                         ui.separator();
-                        if self.offline {
-                            ui.weak("Offline mode · hardware access disabled");
-                        }
-                        ui.add_space(20.0);
+                        ui.add_space(8.0);
                     });
                 // Anchor the viewport to the window, and inset content independently of its scrollbar.
                 egui::ScrollArea::vertical()

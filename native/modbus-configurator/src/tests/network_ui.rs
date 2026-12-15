@@ -2,6 +2,55 @@
 use super::*;
 
 #[test]
+fn generic_rows_share_columns_and_invalid_fields_keep_their_input() {
+    let mut device = modbus_configurator::network::Device::generic(1);
+    device
+        .custom_rows
+        .insert(2, "2\t1\tHold\t65536\tF32\tLL\tNaN\tInt".into());
+    device.points.insert(2);
+    let original = device.clone();
+    let ctx = egui::Context::default();
+    crate::brand::typography(&ctx);
+    let mut labels = Vec::new();
+    for _ in 0..3 {
+        let frame = ctx.run(
+            egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    egui::vec2(1120.0, 600.0),
+                )),
+                ..Default::default()
+            },
+            |ctx| {
+                egui::CentralPanel::default()
+                    .show(ctx, |ui| crate::generic_editor::show(ui, &mut device, 30));
+            },
+        );
+        labels = frame
+            .shapes
+            .iter()
+            .filter_map(|s| match &s.shape {
+                egui::epaint::Shape::Text(t) => Some((t.galley.text().to_owned(), t.pos.x)),
+                _ => None,
+            })
+            .collect();
+    }
+    for label in ["Holding register", "Remove register"] {
+        let xs: Vec<_> = labels
+            .iter()
+            .filter(|(text, _)| text == label)
+            .map(|(_, x)| *x)
+            .collect();
+        assert_eq!(xs.len(), 2, "{labels:?}");
+        assert!((xs[0] - xs[1]).abs() < 1.0 && xs[0] < 1120.0);
+    }
+    for message in ["Use 0–65535", "Enter a number"] {
+        assert!(labels.iter().any(|(text, _)| text == message));
+    }
+    assert_eq!(device, original);
+}
+
+#[test]
 fn adapter_failure_does_not_latch_bridge_recovery_or_pause_adapter_polling() {
     let mut a = app();
     start(&mut a);
@@ -362,7 +411,10 @@ fn custom_table_populates_one_device_without_replacement_and_register_edits_stay
     let ctx = egui::Context::default();
     ctx.style_mut(|s| s.animation_time = 0.0);
     let text = draw(&mut a, &ctx);
-    assert!(text.contains("Custom register set"));
+    assert!(text.contains("Generic"));
+    assert!(text.contains("Step 0"));
+    assert!(text.contains("Step 1"));
+    assert!(!text.contains("Confirmed working variants"));
     assert!(!text.contains("mapped unambiguously"));
     assert_eq!(a.loaded_config.as_ref(), Some(&original));
     assert_eq!(a.network_devices.len(), 1);

@@ -52,11 +52,16 @@ Use the bundled Polygon artwork; do not invent service-line icons.
 
 ## Layout requirements
 
-Configuration separates programming from save and copy utilities under File tools,
-uses attention banners for configuration changes, point removals and backup
-failures, and groups the overview into Connections and Sensors. This grouping
-does not assert a verified wiring topology. Cards wrap instead of requiring a
-horizontal trip through the whole device list.
+Use Brandon Text Bold at 26 points for page titles, Medium at 20 for section headings,
+Regular at 16 for body text and Medium at 15 for controls. Use a pale cyan selection
+on light surfaces and dark blue on dark surfaces. Reserve progress bars for active transfers.
+
+Configuration follows the numbered steps from serial settings through programming.
+Keep **Save or copy configuration** in Step 2, alongside the review. Show field errors
+beside the affected Generic register. Use a banner for errors affecting the whole table.
+
+Devices shows connections to the left of sensors. Hide empty groups when no devices
+are available. Troubleshooting lists topics beside the instructions.
 
 Reference register maps now contain definitions and native units without live
 readout columns or display-unit controls. Device register inspection retains

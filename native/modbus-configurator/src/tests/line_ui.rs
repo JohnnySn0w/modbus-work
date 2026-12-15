@@ -35,7 +35,7 @@ fn line_settings_preserve_edits_and_queue_behind_polling() {
     a.technician.page = technician_view::Page::Configurations;
     let ctx = egui::Context::default();
     ctx.style_mut(|style| style.animation_time = 0.0);
-    click(&mut a, &ctx, "RS-485 line settings");
+    click(&mut a, &ctx, &format!("RS-485 · {}", current.summary()));
     click(&mut a, &ctx, "Apply line settings");
     assert!(
         matches!(&a.queued,Some((Operation::BridgeLineSettings{target,reviewed},route)) if target.baud==38400 && reviewed==&current && route.port==port().port),

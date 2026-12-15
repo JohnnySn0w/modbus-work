@@ -5,6 +5,36 @@ use modbus_configurator::{
 };
 
 #[test]
+fn generic_registers_preserve_user_encoding_and_slave_in_mixed_network() {
+    let profiles = bundled().unwrap();
+    let mut generic = Device::generic(17);
+    generic
+        .custom_rows
+        .insert(1, "1\t1\tInput\t1234\tS32\tLH\t0.01\tInt".into());
+    let table = compose(&[Device::new(0, 3, &profiles), generic], &profiles).unwrap();
+    assert!(table.contains("\t17\tInput\t1234\tS32\tLH\t0.01\tInt"));
+    let restored = modbus_configurator::network::editable(&table, &profiles).unwrap();
+    assert_eq!(compose(&restored, &profiles).unwrap(), table);
+}
+
+#[test]
+fn invalid_or_empty_generic_drafts_cannot_be_programmed() {
+    let profiles = bundled().unwrap();
+    let mut device = Device::generic(1);
+    for row in [
+        "invalid",
+        "1\t1\tHold\t65536\tU16\tHH\t1\tInt",
+        "1\t1\tHold\t0\tU16\tHH\tNaN\tInt",
+    ] {
+        device.custom_rows.insert(1, row.into());
+        assert!(compose(&[device.clone()], &profiles).is_err());
+    }
+    device.custom_rows.clear();
+    device.points.clear();
+    assert!(compose(&[device], &profiles).is_err());
+}
+
+#[test]
 fn thirty_two_partial_devices_preserve_nonsequential_slave_mapping() {
     let profiles = bundled().unwrap();
     let devices: Vec<_> = (1..=32)

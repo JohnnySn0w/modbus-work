@@ -17,29 +17,6 @@ pub fn profile_enabled(id: &str) -> bool {
     !matches!(id, "hmd65" | "iaq_plus")
 }
 
-/// Show recorded compatibility without treating unknown versions as universal support.
-pub fn compatibility(ui: &mut egui::Ui, profile: &Profile) {
-    ui.strong("Confirmed working variants");
-    if profile.info.confirmed_variants.is_empty() {
-        ui.label("No confirmed variants recorded");
-    }
-    for variant in &profile.info.confirmed_variants {
-        ui.label(&variant.model);
-        ui.label(format!(
-            "Hardware revision: {}",
-            variant
-                .hardware_revision
-                .as_deref()
-                .unwrap_or("not recorded")
-        ));
-        ui.label(format!(
-            "Firmware: {}",
-            variant.firmware.as_deref().unwrap_or("not recorded")
-        ));
-        ui.weak(&variant.evidence);
-    }
-}
-
 impl CatalogView {
     pub fn show(&mut self, ui: &mut egui::Ui, profiles: &[Profile], result: Option<&BridgeResult>) {
         let Some(profile) = self

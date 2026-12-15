@@ -33,24 +33,35 @@ impl Configurator {
         }
         let before = self.network_devices.clone();
         let can_remove = self.network_devices.len() > 1;
-        ui.weak("Choose the configured model and slave address for each device. Models are not detected or verified from successful reads. Set each physical sensor to its assigned address; all devices must use the same RS-485 line settings.");
+        ui.label("Match each slave address to the device. Select the model manually or choose Generic for custom registers.");
         let count: usize = self.network_devices.iter().map(|d| d.points.len()).sum();
         ui.strong(format!(
             "{count} / 32 register entries · {} / 32 devices",
             self.network_devices.len()
         ));
-        ui.weak("A multi-word value counts as one entry. Selections use the reviewed register encodings.");
+        ui.weak("Each selected register counts once, including multi-word values.");
         let mut remove = None;
         for (index, device) in self.network_devices.iter_mut().enumerate() {
             ui.push_id(index, |ui| {
                 egui::Frame::group(ui.style()).show(ui, |ui| {
+                    ui.set_min_width(ui.available_width());
                     ui.horizontal_wrapped(|ui| {
                         ui.strong(format!("Device {}", index + 1));
                         let old_profile = device.profile;
                         egui::ComboBox::from_id_salt("model")
-                            .selected_text(self.profiles.get(device.profile).filter(|p| crate::catalog_view::profile_enabled(&p.info.id)).map_or("Custom register set", |p| p.info.model.as_str()))
+                            .selected_text(
+                                self.profiles
+                                    .get(device.profile)
+                                    .filter(|p| crate::catalog_view::profile_enabled(&p.info.id))
+                                    .map_or("Generic", |p| p.info.model.as_str()),
+                            )
                             .show_ui(ui, |ui| {
-                                for (key, profile) in self.profiles.iter().enumerate().filter(|(_, p)| crate::catalog_view::profile_enabled(&p.info.id)) {
+                                ui.selectable_value(&mut device.profile, usize::MAX, "Generic");
+                                for (key, profile) in
+                                    self.profiles.iter().enumerate().filter(|(_, p)| {
+                                        crate::catalog_view::profile_enabled(&p.info.id)
+                                    })
+                                {
                                     ui.selectable_value(
                                         &mut device.profile,
                                         key,
@@ -59,24 +70,56 @@ impl Configurator {
                                 }
                             });
                         if old_profile != device.profile {
-                            *device = Device::new(device.profile, device.slave, &self.profiles);
+                            *device = if device.profile == usize::MAX {
+                                Device::generic(device.slave)
+                            } else {
+                                Device::new(device.profile, device.slave, &self.profiles)
+                            };
                         }
-                        ui.label(egui::RichText::new("Sensor slave address").strong().color(brand::ORANGE));
+                        ui.label(
+                            egui::RichText::new("Slave address")
+                                .text_style(egui::TextStyle::Button)
+                                .size(17.0)
+                                .color(ui.visuals().hyperlink_color),
+                        );
                         ui.add(egui::DragValue::new(&mut device.slave).range(1..=247));
-                        if ui.add_enabled(can_remove, egui::Button::new("Remove device")).clicked() {
+                        if ui
+                            .add_enabled(can_remove, egui::Button::new("Remove device"))
+                            .clicked()
+                        {
                             remove = Some(index);
                         }
-                        ui.vertical(|ui| {
-                            ui.set_width(270.0);
-                            if let Some(profile) = self.profiles.get(device.profile).filter(|p| crate::catalog_view::profile_enabled(&p.info.id)) {
-                                crate::catalog_view::compatibility(ui, profile);
-                            }
-                        });
                     });
+                    if device.profile == usize::MAX {
+                        crate::brand::collapsing_id(
+                            ui,
+                            "register-entries",
+                            format!("Register entries · {} selected", device.points.len()),
+                            |ui| {
+                                ui.horizontal(|ui| {
+                                    if ui.button("Select all").clicked() {
+                                        device.points =
+                                            device.custom_rows.keys().copied().collect();
+                                    }
+                                    if ui.button("Clear selection").clicked() {
+                                        device.points.clear();
+                                    }
+                                });
+                                crate::generic_editor::show(
+                                    ui,
+                                    device,
+                                    32usize.saturating_sub(count),
+                                );
+                            },
+                        );
+                        return;
+                    }
                     let profile = self.profiles.get(device.profile);
                     let rows = if device.custom_rows.is_empty() {
                         &profile.expect("catalog selection").rows
-                    } else { &device.custom_rows };
+                    } else {
+                        &device.custom_rows
+                    };
                     crate::brand::collapsing_id(
                         ui,
                         "register-entries",
@@ -93,9 +136,28 @@ impl Configurator {
                             for (point, row) in rows {
                                 let fields: Vec<_> = row.split('\t').collect();
                                 let mut selected = device.points.contains(point);
-                                let label = profile.and_then(|p| p.point_register(*point)).map_or_else(
-                                    || format!("Register {} · {} · {} {} · multiplier {}", fields[3], fields[2], fields[4], fields[5], fields[6]),
-                                    |register| format!("{} · {} · register {} · {}", register.name, register.units, register.manual, fields[4]));
+                                let label =
+                                    profile.and_then(|p| p.point_register(*point)).map_or_else(
+                                        || {
+                                            format!(
+                                                "Register {} · {} · {} {} · multiplier {}",
+                                                fields[3],
+                                                fields[2],
+                                                fields[4],
+                                                fields[5],
+                                                fields[6]
+                                            )
+                                        },
+                                        |register| {
+                                            format!(
+                                                "{} · {} · register {} · {}",
+                                                register.name,
+                                                register.units,
+                                                register.manual,
+                                                fields[4]
+                                            )
+                                        },
+                                    );
                                 if ui.checkbox(&mut selected, label).changed() {
                                     if selected {
                                         device.points.insert(*point);
@@ -103,10 +165,6 @@ impl Configurator {
                                         device.points.remove(point);
                                     }
                                 }
-                            }
-                            if let Some(profile) = profile {
-                                ui.weak(&profile.info.serial);
-                                ui.weak(if !profile.info.confirmed_variants.is_empty() && profile.info.status == modbus_configurator::catalog::Validation::ToTest { "Model confirmed working · full profile verification not recorded" } else { profile.info.status.label() });
                             }
                         },
                     );

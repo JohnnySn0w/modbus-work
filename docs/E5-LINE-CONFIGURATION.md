@@ -3,7 +3,7 @@
 Configuration contains two separate kinds of settings:
 
 - **RS-485 line settings** control the Modbus Bridge's downstream serial bus.
-- **Sensor slave address** controls the ID in the selected point-table TSV.
+- **Slave address** controls the ID in the selected point-table TSV.
 
 Neither changes the USB console framing or reconfigures the physical sensor.
 All sensors sharing a bus must agree with the bridge's serial framing.
@@ -40,15 +40,15 @@ programming and restore do not change line settings. There is currently no
 one-click JSON line-settings restore; previous values can be reviewed in the
 snapshot and reapplied through the editor.
 
-## Sensor slave address
+## Slave address
 
-After choosing a point table, edit Sensor slave address in Review changes.
+In Step 1, set **Slave address** for each device to match the physical sensor.
 Addresses 1–247 are permitted; broadcast address 0 is excluded. For imported
 tables containing multiple slave IDs, each existing ID has its own field.
 Changing a field updates only rows using that ID. Register addresses, point
 numbers, data types, word order and scaling are preserved.
 
-The edited table is remembered locally. Save TSV, Copy TSV and Program Modbus Bridge
+The edited table is remembered locally. Save configuration file, Copy configuration table and Program Modbus Bridge
 all use it. Choosing another bundled preset resets its fields to that preset's
 defaults. Profile recognition permits consistent slave-ID remapping but rejects
 mixing a profile's points across different sensor addresses.

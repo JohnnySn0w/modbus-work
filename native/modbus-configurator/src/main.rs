@@ -13,6 +13,7 @@ mod app_settings;
 mod app_snapshot;
 mod diagnostic_checks;
 mod diagnostic_log;
+mod generic_editor;
 mod reference_files;
 #[cfg(test)]
 use reference_files::extract_reference_artifact;
@@ -212,8 +213,8 @@ fn main() -> eframe::Result {
         Box::new(move |cc| {
             brand::apply(&cc.egui_ctx);
             cc.egui_ctx.style_mut(|style| {
-                style.spacing.item_spacing = egui::vec2(10.0, 10.0);
-                style.spacing.button_padding = egui::vec2(12.0, 7.0);
+                style.spacing.item_spacing = egui::vec2(10.0, 8.0);
+                style.spacing.button_padding = egui::vec2(11.0, 6.0);
                 style
                     .text_styles
                     .insert(egui::TextStyle::Body, egui::FontId::proportional(15.0));

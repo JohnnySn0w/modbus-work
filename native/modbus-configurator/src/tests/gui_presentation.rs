@@ -92,7 +92,15 @@ fn reference_navigation_opens_registers_and_help_in_the_same_context() {
     use technician_view::Page;
     let mut a = app();
     let ctx = egui::Context::default();
-    for key in ["dpt146", "hmd65", "wattnode", "adapter", "bridge"] {
+    for key in [
+        "dpt146",
+        "hmd65",
+        "wattnode",
+        "ati-f12",
+        "u1000mkii-hm",
+        "adapter",
+        "bridge",
+    ] {
         a.technician.page = Page::References;
         let label = a.reference.devices[key].name.clone();
         click(&mut a, &ctx, &label);
@@ -105,17 +113,27 @@ fn reference_navigation_opens_registers_and_help_in_the_same_context() {
         click(&mut a, &ctx, "Setup & troubleshooting");
         let text = draw(&mut a, &ctx);
         assert!(a.technician.page == Page::Troubleshooting(Some(key.into())));
-        assert!(text.contains(if matches!(key, "iaq_plus" | "adapter") {
-            "• TBD"
-        } else {
-            "Troubleshooting steps"
-        }));
+        assert!(
+            text.contains(if matches!(key, "ati-f12" | "u1000mkii-hm" | "adapter") {
+                "• TBD"
+            } else {
+                "Troubleshooting steps"
+            })
+        );
         click(&mut a, &ctx, "‹ Device details");
-        if a.reference.registers.contains_key(key) && key != "hmd65" {
+        if matches!(key, "bridge" | "adapter") {
+            assert!(!reference_text.contains("Register map"));
+        } else {
             click(&mut a, &ctx, "Register map");
             assert!(a.technician.page == Page::Registers(key.into()));
             let map_text = draw(&mut a, &ctx);
             assert!(map_text.contains("Manufacturer register definitions"));
+            let first = if key == "hmd65" {
+                "Relative humidity (non-metric)"
+            } else {
+                &a.reference.registers[key][0].name
+            };
+            assert!(map_text.contains(first), "{key}: {map_text}");
             assert!(!map_text.contains("Show native values alongside display units"));
         }
     }
@@ -328,9 +346,14 @@ fn status_bar_keeps_content_fixed_and_text_clear_of_progress_track() {
                     }
                     _ => None,
                 })
-                .next()
-                .unwrap();
-            assert!(text.pos.y + text.galley.size().y < track.top());
+                .next();
+            if active {
+                assert!(
+                    text.pos.y + text.galley.size().y < track.expect("active progress bar").top()
+                );
+            } else {
+                assert!(track.is_none(), "Idle status must not suggest a transfer");
+            }
             assert_eq!(texts.iter().filter(|t| t.galley.text() == label).count(), 1);
         }
     }
@@ -513,6 +536,10 @@ fn hidden_sensor_sections_are_absent() {
     a.technician.reference_context = true;
     a.technician.page = Page::Detail("hmd65".into());
     let text = draw(&mut a, &ctx);
-    assert!(!text.contains("Register map"));
+    assert!(text.contains("Register map"));
     assert!(text.contains("User guide (PDF)"));
+    click(&mut a, &ctx, "Register map");
+    let map = draw(&mut a, &ctx);
+    assert!(map.contains("129–130") && map.contains("°F") && map.contains("Device status"));
+    assert!(!map.contains("°C") && !map.contains("1–2\n"));
 }

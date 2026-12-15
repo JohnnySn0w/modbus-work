@@ -38,7 +38,7 @@ impl Configurator {
     pub(super) fn settings(&mut self, ui: &mut egui::Ui) {
         ui.heading("Settings");
         ui.add_space(16.0);
-        ui.strong("Appearance");
+        crate::brand::section(ui, "Appearance");
         let theme_changed = ui
             .horizontal(|ui| {
                 let system = ui
@@ -53,10 +53,11 @@ impl Configurator {
                 system || light || dark
             })
             .inner;
-        ui.weak("System follows Windows and updates when its theme changes.");
+        ui.weak("System follows the Windows theme.");
 
-        ui.add_space(24.0);
-        ui.strong("Units");
+        ui.add_space(10.0);
+        ui.separator();
+        crate::brand::section(ui, "Units");
         let units_changed = ui
             .horizontal(|ui| {
                 let mut changed = false;
@@ -93,12 +94,13 @@ impl Configurator {
             units::Preset::Uk => "°C · bar(a) · kJ/kg",
             _ => "°C · kPa(a) · kJ/kg",
         });
-        ui.add(egui::Label::new("Applies to device readings and register tables. Individual unit choices take priority. History, exports and Modbus Bridge configurations retain native units.").wrap());
+        ui.add(egui::Label::new("Individual unit choices override this preset. History, exports and Modbus Bridge files keep their original units.").wrap());
         if ui.button("Reset individual unit choices").clicked() {
             self.technician.reset_unit_overrides();
         }
-        ui.add_space(24.0);
-        ui.strong("Device readings");
+        ui.add_space(10.0);
+        ui.separator();
+        crate::brand::section(ui, "Device readings");
         let polling_changed = ui
             .checkbox(&mut self.preferences.automatic_polling, "Automatic polling")
             .changed();
@@ -115,51 +117,54 @@ impl Configurator {
         if theme_changed {
             self.apply_theme(ui.ctx());
         }
-        ui.add_space(24.0);
-        ui.strong("Advanced communication settings");
-        ui.label("Host-side limits in seconds. Changes apply to the next operation; an active operation keeps its current limits. These do not change Modbus Bridge sensor settings.");
-        let mut communication_changed = ui
-            .checkbox(
-                &mut self.preferences.communication.automatic_scan_budget,
-                "Allow extra scan time for sensor retries",
-            )
-            .changed();
-        ui.weak("Automatic scan budgeting uses at least 15 seconds per register entry plus 30 seconds, or more when the bridge reports longer sensor retries. Disable it to test an exact Read All deadline. A failed scan pauses automatic polling; check the console in Configuration before retrying.");
-        egui::Grid::new("communication-settings").show(ui, |ui| {
-            for (label, value, range) in [
-                (
-                    "Initial console response",
-                    &mut self.preferences.communication.initial_seconds,
-                    1..=120,
-                ),
-                (
-                    "Menu and command response",
-                    &mut self.preferences.communication.command_seconds,
-                    1..=120,
-                ),
-                (
-                    "Read All response (each phase)",
-                    &mut self.preferences.communication.read_all_seconds,
-                    5..=900,
-                ),
-                (
-                    "Automatic retry delay after failure",
-                    &mut self.preferences.communication.retry_seconds,
-                    5..=300,
-                ),
-            ] {
-                ui.label(label);
-                communication_changed |= ui
-                    .add(egui::DragValue::new(value).range(range).suffix(" seconds"))
-                    .changed();
-                ui.end_row();
+        ui.add_space(10.0);
+        ui.separator();
+        let mut communication_changed = false;
+        crate::brand::collapsing(ui, "Advanced communication settings", |ui| {
+            ui.label("Timeouts apply to the next operation. They do not change the Modbus Bridge settings.");
+            communication_changed = ui
+                .checkbox(
+                    &mut self.preferences.communication.automatic_scan_budget,
+                    "Allow extra scan time for sensor retries",
+                )
+                .changed();
+            ui.weak("Allow at least 15 seconds per entry plus 30 seconds. Longer sensor retries increase this limit. Turn this off to use the exact Read All timeout.");
+            egui::Grid::new("communication-settings").show(ui, |ui| {
+                for (label, value, range) in [
+                    (
+                        "Initial console response",
+                        &mut self.preferences.communication.initial_seconds,
+                        1..=120,
+                    ),
+                    (
+                        "Menu and command response",
+                        &mut self.preferences.communication.command_seconds,
+                        1..=120,
+                    ),
+                    (
+                        "Read All response (each phase)",
+                        &mut self.preferences.communication.read_all_seconds,
+                        5..=900,
+                    ),
+                    (
+                        "Automatic retry delay after failure",
+                        &mut self.preferences.communication.retry_seconds,
+                        5..=300,
+                    ),
+                ] {
+                    ui.label(label);
+                    communication_changed |= ui
+                        .add(egui::DragValue::new(value).range(range).suffix(" seconds"))
+                        .changed();
+                    ui.end_row();
+                }
+            });
+            ui.weak("The initial timeout applies twice if the console needs a wake attempt. After a failed scan, check the console in Configuration.");
+            if ui.button("Reset communication defaults").clicked() {
+                self.preferences.communication = Default::default();
+                communication_changed = true;
             }
         });
-        ui.weak("A silent initial connection can use two waits: the initial response and one wake attempt. A longer Read All limit allows more time; it does not prove the Modbus Bridge is still scanning.");
-        if ui.button("Reset communication defaults").clicked() {
-            self.preferences.communication = Default::default();
-            communication_changed = true;
-        }
         if communication_changed {
             self.record_activity(format!(
                 "Communication settings changed: {:?}; applies to next operation",

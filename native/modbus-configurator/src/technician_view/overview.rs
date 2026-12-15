@@ -30,13 +30,14 @@ impl TechnicianView {
                 }
             });
         });
-        ui.add_space(25.0);
+        ui.add_space(12.0);
         let nodes = self.overview_nodes(&context, result_port, network);
         if nodes.is_empty() {
             ui.group(|ui| {
-                ui.heading("No devices connected");
-                ui.label("Connect a Modbus Bridge or USB-COMi-TB to get started.");
+                crate::brand::section(ui, "No devices connected");
+                ui.label("Connect a Modbus Bridge or USB Modbus adapter.");
             });
+            return actions;
         }
         // Keep transports beside their sensors; narrow windows can scroll horizontally.
         let map_width = ui.available_width().max(650.0);
@@ -45,28 +46,26 @@ impl TechnicianView {
             .show(ui, |ui| {
                 ui.set_min_width(map_width);
                 let mut divider_x = None;
-                let map =
-                    ui.horizontal_top(|ui| {
-                        for (interfaces, heading) in [(true, "Connections"), (false, "Sensors")] {
-                            let in_group = |key: &str| {
-                                matches!(key, "bridge" | "adapter" | "synetica_usb") == interfaces
-                            };
-                            let column_width = if interfaces { 305.0 } else { map_width - 330.0 };
-                            ui.allocate_ui_with_layout(
-                                egui::vec2(column_width, 0.0),
-                                egui::Layout::top_down(egui::Align::Min),
-                                |ui| {
-                                    ui.set_width(column_width);
-                                    ui.strong(heading);
-                                    ui.add_space(8.0);
-                                    ui.horizontal_wrapped(|ui| {
-                                        for (key, connection) in
-                                            nodes.iter().filter(|(key, _)| in_group(key))
-                                        {
-                                            if let Some(device) = reference.devices.get(*key) {
-                                                let response =
-                                                    ui.group(|ui| {
-                                                        ui.with_layout(
+                let map = ui.horizontal_top(|ui| {
+                    for (interfaces, heading) in [(true, "Connections"), (false, "Sensors")] {
+                        let in_group = |key: &str| {
+                            matches!(key, "bridge" | "adapter" | "synetica_usb") == interfaces
+                        };
+                        let column_width = if interfaces { 305.0 } else { map_width - 330.0 };
+                        ui.allocate_ui_with_layout(
+                            egui::vec2(column_width, 0.0),
+                            egui::Layout::top_down(egui::Align::Min),
+                            |ui| {
+                                ui.set_width(column_width);
+                                crate::brand::section(ui, heading);
+                                ui.add_space(8.0);
+                                ui.horizontal_wrapped(|ui| {
+                                    for (key, connection) in
+                                        nodes.iter().filter(|(key, _)| in_group(key))
+                                    {
+                                        if let Some(device) = reference.devices.get(*key) {
+                                            let response = ui.group(|ui| {
+                                                ui.with_layout(
                                                     egui::Layout::top_down(egui::Align::Min),
                                                     |ui| {
                                                         ui.set_width(285.0);
@@ -157,7 +156,8 @@ impl TechnicianView {
                                                             "dpt146"
                                                                 | "hmd65"
                                                                 | "wattnode"
-                                                                | "ati-f12" | "u1000mkii-hm"
+                                                                | "ati-f12"
+                                                                | "u1000mkii-hm"
                                                         ) && direct.is_none_or(|d| d.key != *key)
                                                         {
                                                             ui.add(
@@ -172,7 +172,8 @@ impl TechnicianView {
                                                             "dpt146"
                                                                 | "hmd65"
                                                                 | "wattnode"
-                                                                | "ati-f12" | "u1000mkii-hm"
+                                                                | "ati-f12"
+                                                                | "u1000mkii-hm"
                                                         ) && direct.is_none_or(|d| d.key != *key)
                                                         {
                                                             let profile =
@@ -192,8 +193,9 @@ impl TechnicianView {
                                                                     egui::Label::new(
                                                                         RichText::new(notice)
                                                                             .color(
-                                                                            crate::brand::ORANGE,
-                                                                        ),
+                                                                                ui.visuals()
+                                                                                    .warn_fg_color,
+                                                                            ),
                                                                     )
                                                                     .wrap(),
                                                                 );
@@ -212,8 +214,9 @@ impl TechnicianView {
                                                                     egui::Label::new(
                                                                         RichText::new(warning)
                                                                             .color(
-                                                                            crate::brand::ORANGE,
-                                                                        ),
+                                                                                ui.visuals()
+                                                                                    .warn_fg_color,
+                                                                            ),
                                                                     )
                                                                     .wrap(),
                                                                 );
@@ -227,7 +230,7 @@ impl TechnicianView {
                                                             && ports.iter().any(is_synetica)
                                                         {
                                                             ui.colored_label(
-                                        crate::brand::ORANGE,
+                                        ui.visuals().warn_fg_color,
                                         "Blocked · another Modbus master may be active",
                                     );
                                                             ui.weak(connection);
@@ -239,7 +242,8 @@ impl TechnicianView {
                                                             "dpt146"
                                                                 | "hmd65"
                                                                 | "wattnode"
-                                                                | "ati-f12" | "u1000mkii-hm"
+                                                                | "ati-f12"
+                                                                | "u1000mkii-hm"
                                                                 | "bridge"
                                                         ) && self.bridge_stale
                                                         {
@@ -294,28 +298,28 @@ impl TechnicianView {
                                                     },
                                                 )
                                                 .inner
-                                                    });
-                                                if response.inner.clicked() {
-                                                    self.reference_context = false;
-                                                    self.page = Page::Detail((*key).into());
-                                                }
+                                            });
+                                            if response.inner.clicked() {
+                                                self.reference_context = false;
+                                                self.page = Page::Detail((*key).into());
                                             }
                                         }
-                                    });
-                                    if !interfaces
-                                        && network
-                                        && let Some(result) = result
-                                    {
-                                        self.network_readings(ui, result, profiles);
                                     }
-                                },
-                            );
-                            if interfaces {
-                                divider_x = Some(ui.cursor().left() + 4.0);
-                                ui.add_space(17.0);
-                            }
+                                });
+                                if !interfaces
+                                    && network
+                                    && let Some(result) = result
+                                {
+                                    self.network_readings(ui, result, profiles);
+                                }
+                            },
+                        );
+                        if interfaces {
+                            divider_x = Some(ui.cursor().left() + 4.0);
+                            ui.add_space(17.0);
                         }
-                    });
+                    }
+                });
                 if let Some(x) = divider_x {
                     ui.painter().line_segment(
                         [

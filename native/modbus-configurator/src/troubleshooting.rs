@@ -7,21 +7,31 @@ pub fn show(ui: &mut egui::Ui, reference: &Reference, selected: &mut Option<Stri
         *selected = None;
     }
     ui.heading("Troubleshooting");
-    ui.label("Choose the application or a device for setup and troubleshooting guidance.");
-    ui.add_space(12.0);
-    ui.horizontal_wrapped(|ui| {
-        ui.selectable_value(selected, None, "Application");
-        for (key, device) in reference
-            .devices
-            .iter()
-            .filter(|(key, _)| !matches!(key.as_str(), "synetica_usb" | "iaq_plus"))
-        {
-            ui.selectable_value(selected, Some(key.clone()), &device.name);
-        }
+    ui.add_space(8.0);
+    ui.horizontal_top(|ui| {
+        ui.vertical(|ui| {
+            ui.set_width(230.0);
+            ui.selectable_value(selected, None, "Application");
+            for (key, device) in reference
+                .devices
+                .iter()
+                .filter(|(key, _)| !matches!(key.as_str(), "synetica_usb" | "iaq_plus"))
+            {
+                ui.selectable_value(selected, Some(key.clone()), &device.name);
+            }
+        });
+        ui.separator();
+        ui.vertical(|ui| {
+            ui.set_max_width(ui.available_width().min(760.0));
+            show_topic(ui, reference, selected.as_deref());
+        });
     });
-    ui.add_space(20.0);
-    if let Some(device) = selected.as_ref().and_then(|key| reference.devices.get(key)) {
-        ui.heading(&device.name);
+}
+
+/// Keep long instructions readable alongside the list of topics.
+fn show_topic(ui: &mut egui::Ui, reference: &Reference, selected: Option<&str>) {
+    if let Some(device) = selected.and_then(|key| reference.devices.get(key)) {
+        crate::brand::section(ui, &device.name);
         if device.key == "iaq_plus" {
             ui.label("IAQ sensor support is inactive.");
             return;
@@ -46,6 +56,7 @@ pub fn show(ui: &mut egui::Ui, reference: &Reference, selected: &mut Option<Stri
             ui.add(egui::Label::new("The Modbus Bridge can be switched off with its hardware switch while external power remains connected. Turning automatic polling off in Settings does not establish that the Modbus Bridge has stopped driving RS-485. Use only one active master on the shared bus.").wrap());
         }
     } else {
+        crate::brand::section(ui, "Application");
         for (title, text) in [
             (
                 "USB device is missing or unavailable",

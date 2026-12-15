@@ -14,7 +14,7 @@ To reuse an interpretation after restarting, expand **Custom profiles** on the d
 
 Slave-address edits change the Modbus Bridge's requests, not the physical sensor's address. Set each sensor separately. All devices on the bus must share compatible baud rate, parity and other line settings. The RS-485 line editor applies to the entire bus.
 
-Valid tables are remembered as the selected TSV and can be saved through **File tools**. The editor reconstructs the loaded table when Configuration opens. Incomplete drafts are session-only.
+Valid tables are remembered as the selected TSV and can be saved through **Save or copy configuration** in Step 2. The editor reconstructs the loaded table when Configuration opens. Incomplete drafts are session-only.
 
 The Devices view shows slave cards to the right of their Modbus Bridge connection. Each card displays the configured model, slave address, a reading preview and last-reading timestamp. **View device** opens only that slave's complete readings, with native units, per-point last-good timestamps and exception state. Model labels describe the configuration; no sensor identification probing is performed. Unapplied drafts cannot relabel a different live table. Local validation uses offline tests for four identical sensors, mixed models, subsets, invalid selections, capacity, imported tables and distinct readouts. A physical four-sensor bus has not been tested on this PC.
 
@@ -26,6 +26,15 @@ Automatic scan budgeting is enabled by default in Settings. Each phase reserves 
 
 Profile display uses the verified point table and saved register interpretations. Persistent automatic profile selection keyed by the bridge EUI is not implemented. Receiving the table no longer depends on successful sensor reads.
 
-## Confirmed working variants
+## Recorded hardware verification
 
-Configuration shows recorded compatibility beside each device entry. ENL-MOD-32 firmware 3.6 is verified; DPT146 order code B2MBD102A0X has recorded reading evidence. HMD65, ATI F12 and WattNode WND-M1-MB operation through the Modbus Bridge was confirmed on 16 September 2026. ATI F12 **transmitter** hardware **1.01** and software **1.25** are confirmed working. These are transmitter versions, not sensor-module versions. HMD65 and WattNode firmware and hardware revisions remain **not recorded**. The tested register selection was not supplied; this confirmation does not automatically qualify every catalog register bank or all revisions. WattNode firmware 1028 remains a documentation reference, not a tested version.
+Compatibility records are retained in reference data rather than displayed in device selection. ENL-MOD-32 firmware 3.6 is verified; DPT146 order code B2MBD102A0X has recorded reading evidence. HMD65, ATI F12 and WattNode WND-M1-MB operation through the Modbus Bridge was confirmed on 16 September 2026. ATI F12 **transmitter** hardware **1.01** and software **1.25** are confirmed working. These are transmitter versions, not sensor-module versions. HMD65 and WattNode firmware and hardware revisions remain **not recorded**. The tested register selection was not supplied; this confirmation does not automatically qualify every catalog register bank or all revisions. WattNode firmware 1028 remains a documentation reference, not a tested version.
+
+
+## Configuration steps and Generic devices
+
+The tab follows four steps: **Step 0 — Serial line settings**, **Step 1 — Choose devices and registers**, **Step 2 — Review changes**, and **Step 3 — Program Modbus Bridge**. Serial line changes are applied separately from point-table programming.
+
+Choose **Generic** in the device dropdown for an instrument without a catalog profile. Expand **Register entries** to add, remove or select entries. Each entry specifies its transmitted address, holding/input register type, numeric data type, word order and multiplier. Addresses are sent unchanged. The slave address applies to every selected entry on that device. Generic and catalog devices can share a table within the same 32-entry limit.
+
+Generic entries use interval readings and have no model-specific range or unit validation. A successful response alone cannot verify the chosen address or encoding. Valid custom tables can be saved and loaded using the configuration file controls; invalid drafts cannot be programmed.

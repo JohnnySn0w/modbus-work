@@ -8,12 +8,7 @@ pub struct HistoryView {
 impl HistoryView {
     pub fn show(&mut self, ui: &mut egui::Ui, history: &History) {
         ui.heading("Reading history");
-        ui.label(
-            "This application session · up to 50,000 point samples · local receipt timestamps",
-        );
-        ui.weak(
-            "Failed reads leave gaps. Export before closing the application to keep this history.",
-        );
+        ui.label("Export before closing to keep this session’s history. Up to 50,000 samples are kept in local time.");
         if history.discarded > 0 {
             ui.label(format!(
                 "{} oldest samples removed to limit memory use.",
@@ -47,12 +42,12 @@ impl HistoryView {
         if series.is_empty() {
             ui.label("Waiting for live readings");
         } else {
-            ui.label(format!("{} register graphs", series.len()));
+            ui.weak("Gaps indicate failed reads or more than 30 seconds between samples. Graphs use original units.");
         }
         for ((source, definition), samples) in series {
             ui.push_id((source, definition), |ui| {
                 ui.separator();
-                ui.heading(series_label(source, definition));
+                crate::brand::section(ui, series_label(source, definition));
                 crate::brand::collapsing(ui, "Point definition", |ui| {
                     ui.label(source);
                     ui.label(definition);
@@ -85,7 +80,7 @@ fn show_series(
 ) {
     let values: Vec<_> = samples.iter().filter_map(|s| s.value).collect();
     ui.label(format!(
-        "{} successful samples · {} gaps",
+        "{} successful reads · {} failed reads",
         values.len(),
         samples.len() - values.len()
     ));
@@ -95,8 +90,7 @@ fn show_series(
         let min = values.iter().copied().fold(f64::INFINITY, f64::min);
         let max = values.iter().copied().fold(f64::NEG_INFINITY, f64::max);
         let (measurement, unit) = measurement(definition);
-        ui.label(format!("{measurement} · Native units: {unit}"));
-        ui.label(format!("Observed range: {min:.3} to {max:.3} {unit}"));
+        ui.label(format!("{measurement} · Last successful reading {:.3} {unit} · Range {min:.3} to {max:.3} {unit}", values[values.len()-1]));
         let (rect, _) = ui.allocate_exact_size(
             egui::vec2(ui.available_width(), 230.0),
             egui::Sense::hover(),
@@ -178,7 +172,6 @@ fn show_series(
             ui.label("to");
             ui.label(&samples.last().unwrap().timestamp);
         });
-        ui.weak("Lines also break after more than 30 seconds without a sample. Point definitions identify native units and register settings; raw Modbus Bridge tables may not name a unit.");
     }
     if let Some(last) = samples.last() {
         ui.label(format!("Last sample: {} · {}", last.timestamp, last.status));

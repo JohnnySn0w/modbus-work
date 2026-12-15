@@ -5,11 +5,11 @@ impl Configurator {
     /// Render diagnostics without initiating implicit hardware actions.
     pub(super) fn diagnostics_page(&mut self, ui: &mut egui::Ui) {
         ui.heading("Diagnostics");
-        self.communication_timeline(ui);
-        self.diagnostic_assessment(ui);
         self.diagnostic_interfaces(ui);
+        self.diagnostic_assessment(ui);
         self.diagnostic_console(ui);
         ui.separator();
+        self.communication_timeline(ui);
         self.diagnostic_activity(ui);
         crate::brand::collapsing(ui, "Offline diagnostics", |ui| {
             ui.weak(
@@ -30,7 +30,6 @@ impl Configurator {
             }
             ui.weak("Replay results appear in Activity log.");
         });
-        ui.label("Point-table programming and backups are in Configuration. Firmware updates are not implemented.");
     }
     /// Show bounded serial metadata without changing polling status.
     fn communication_timeline(&mut self, ui: &mut egui::Ui) {
@@ -60,25 +59,25 @@ impl Configurator {
     /// Show the last response assessment with its source and timestamp.
     fn diagnostic_assessment(&mut self, ui: &mut egui::Ui) {
         ui.group(|ui| {
-            ui.heading("Communication and data checks");
-            ui.label("Read-only assessment of the last response. Plausible values do not prove correct indexing, word order, device identity, or sensor accuracy. Zero is not automatically an error.");
+            crate::brand::section(ui, "Communication and data checks");
+            ui.label("Checks use the last response. Valid-looking values can still have the wrong address or word order.");
             if let Some((port, at, findings)) = &self.diagnostic_report {
                 ui.strong(format!("{} items to review · {port} · {at}", findings.iter().filter(|f| f.warning).count()));
                 ui.weak("Snapshot from that request; not a live connection indicator. Retained readings are excluded from these checks.");
                 for finding in findings {
                     ui.separator();
-                    if finding.warning { ui.colored_label(crate::brand::ORANGE, format!("Review · {}", finding.subject)); }
+                    if finding.warning { ui.colored_label(ui.visuals().warn_fg_color, format!("Review · {}", finding.subject)); }
                     else { ui.strong(&finding.subject); }
                     ui.label(&finding.detail);
                 }
-            } else { ui.label("No response assessed yet. Select an interface and request readings; no extra bus probes are performed by these checks."); }
+            } else { ui.label("Select an interface and request readings to run checks."); }
         });
     }
 
     /// List available routes and allow an explicit manual selection.
     fn diagnostic_interfaces(&mut self, ui: &mut egui::Ui) {
-        ui.strong("USB interfaces");
-        ui.label("Choose the USB interface to use. Modbus Bridge console actions are available for a verified Modbus Bridge.");
+        crate::brand::section(ui, "USB interfaces");
+        ui.label("Selecting an interface pauses automatic polling.");
         if self.ports.is_empty() {
             ui.label("No serial interfaces reported.");
         }
@@ -123,14 +122,17 @@ impl Configurator {
                 "Automatic polling is off. Enable it in Settings to resume automatic readings.",
             );
         }
-        ui.heading(format!(
-            "Modbus Bridge console{}",
-            if self.selected.is_empty() {
-                String::new()
-            } else {
-                format!(" — {}", self.selected)
-            }
-        ));
+        crate::brand::section(
+            ui,
+            format!(
+                "Modbus Bridge console{}",
+                if self.selected.is_empty() {
+                    String::new()
+                } else {
+                    format!(" — {}", self.selected)
+                }
+            ),
+        );
         ui.label("Read now asks the Modbus Bridge to poll its configured instruments. Backups are available in Configuration.");
         ui.horizontal(|ui| {
             let ready = !self.selected.is_empty()

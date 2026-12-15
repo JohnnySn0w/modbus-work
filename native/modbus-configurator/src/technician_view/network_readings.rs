@@ -181,7 +181,7 @@ impl TechnicianView {
                                     self.slave_card_advice(ui, result, slave);
                                     if profile.is_some_and(|p| p.contains_points(result)) {
                                         if let Some(notice) = &self.configuration_change {
-                                            ui.colored_label(crate::brand::ORANGE, notice);
+                                            ui.colored_label(ui.visuals().warn_fg_color, notice);
                                         }
                                         if let Some(warning) = configuration_warning(
                                             profile,
@@ -190,7 +190,7 @@ impl TechnicianView {
                                         )
                                         .filter(|_| !self.errors_acknowledged)
                                         {
-                                            ui.colored_label(crate::brand::ORANGE, warning);
+                                            ui.colored_label(ui.visuals().warn_fg_color, warning);
                                         }
                                     }
                                 });

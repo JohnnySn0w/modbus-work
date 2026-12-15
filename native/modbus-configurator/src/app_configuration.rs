@@ -38,7 +38,6 @@ impl Configurator {
     /// Render configuration actions and require a verified target before programming.
     pub(super) fn configuration_files(&mut self, ui: &mut egui::Ui) {
         use modbus_configurator::config_file as files;
-        ui.heading("Configure Modbus Bridge");
         // A disconnected result is retained for readings, but is not the current target.
         let eui = self
             .bridge_source
@@ -50,8 +49,10 @@ impl Configurator {
             })
             .and(self.result.as_ref())
             .and_then(|r| r.dev_eui.as_deref());
-        brand::bridge_eui(ui, eui);
-        ui.weak("Sensor point tables").on_hover_text("Point-table programming and backups cover the sensor point table. Serial settings, radio settings and credentials are separate.");
+        ui.horizontal_wrapped(|ui| {
+            ui.heading("Configure Modbus Bridge");
+            brand::bridge_eui(ui, eui);
+        });
         if (self.programming_blocked || self.technician.bridge_fault) && self.active.is_none() {
             ui.label("Polling is paused until the console and current point table can be checked.");
             if ui.button("Check recovered console").clicked() && self.select_bridge_route() {
@@ -79,16 +80,16 @@ impl Configurator {
             brand::attention(
                 ui,
                 "Modbus Bridge unavailable",
-                "Connect and switch on the Modbus Bridge to enable programming and backup. Configuration review and saving remain available.",
+                "You can edit and save files offline. Connect and switch on the Modbus Bridge to back up or program it.",
             );
         }
         ui.add_space(12.0);
+        brand::section(ui, "Step 0 — Serial line settings");
+        ui.label("Match all devices on the bus. Apply serial settings separately from the register table.");
         self.line_configuration(ui, source.as_ref());
         ui.add_space(12.0);
-        ui.weak(
-            "Confirmed Modbus Bridge: ENL-MOD-32 · firmware 3.6 · hardware revision not recorded",
-        );
-        ui.strong("1. Choose a point table");
+        ui.separator();
+        brand::section(ui, "Step 1 — Choose devices and registers");
         if ui.button("Open configuration file…").clicked()
             && let Some(path) = rfd::FileDialog::new()
                 .add_filter("Modbus Bridge point table", &["tsv"])
@@ -190,7 +191,7 @@ impl Configurator {
         });
         if network_valid && let Some(table) = self.loaded_config.clone() {
             ui.separator();
-            ui.strong("2. Review changes");
+            brand::section(ui, "Step 2 — Review changes");
             ui.label(format!(
                 "{} · {} points",
                 self.config_source,
@@ -202,7 +203,7 @@ impl Configurator {
                     ui.label(self.profiles[index].info.status.label());
                 });
             } else {
-                ui.weak("Point-table files do not specify baud rate or parity; confirm the instrument and Modbus Bridge serial settings agree.");
+                ui.weak("Serial settings are separate from this file.");
             }
             if let Some(current) = &self.result {
                 let rows = |s: &str| -> std::collections::BTreeMap<u8, String> {
@@ -266,34 +267,8 @@ impl Configurator {
                     });
                 }
             }
-            ui.add_space(12.0);
-            ui.strong("3. Program Modbus Bridge");
-            ui.label("A backup is saved before programming. The new point table is verified before readings resume.");
-            ui.horizontal_wrapped(|ui| {
-                let ready = source.is_some()
-                    && self.result.is_some()
-                    && !self.foreground_busy()
-                    && !self.programming_blocked;
-                if ui
-                    .add_enabled(
-                        ready,
-                        egui::Button::new(
-                            egui::RichText::new("Program Modbus Bridge")
-                                .color(egui::Color32::WHITE),
-                        )
-                        .fill(brand::DARK_BLUE),
-                    )
-                    .clicked()
-                {
-                    self.selected = source.as_ref().unwrap().port.clone();
-                    self.hardware(Operation::BridgeProgram {
-                        target: table.clone(),
-                        reviewed: self.result.as_ref().unwrap().native_tsv.clone(),
-                    });
-                }
-            });
-            ui.add_space(16.0);
-            crate::brand::collapsing(ui, "File tools", |ui| {
+            ui.add_space(4.0);
+            crate::brand::collapsing(ui, "Save or copy configuration", |ui| {
                 ui.horizontal_wrapped(|ui| {
                     if ui.button("Save configuration file…").clicked()
                         && let Some(path) = rfd::FileDialog::new()
@@ -320,6 +295,38 @@ impl Configurator {
                         .show(ui, &self.profiles, self.result.as_ref())
                 });
             }
+            ui.add_space(12.0);
+            brand::section(ui, "Step 3 — Program Modbus Bridge");
+            ui.label("The current table is backed up first. Readings resume after the new table is verified.");
+            ui.horizontal_wrapped(|ui| {
+                let ready = source.is_some()
+                    && self.result.is_some()
+                    && !self.foreground_busy()
+                    && !self.programming_blocked;
+                if ui
+                    .add_enabled(
+                        ready,
+                        egui::Button::new(
+                            egui::RichText::new("Program Modbus Bridge")
+                                .color(egui::Color32::WHITE),
+                        )
+                        .fill(brand::DARK_BLUE),
+                    )
+                    .clicked()
+                {
+                    self.selected = source.as_ref().unwrap().port.clone();
+                    self.hardware(Operation::BridgeProgram {
+                        target: table.clone(),
+                        reviewed: self.result.as_ref().unwrap().native_tsv.clone(),
+                    });
+                }
+            });
+        } else {
+            ui.separator();
+            brand::section(ui, "Step 2 — Review changes");
+            ui.weak("Complete the device and register entries in Step 1 to review the table.");
+            brand::section(ui, "Step 3 — Program Modbus Bridge");
+            ui.weak("Programming becomes available after the table is valid and a Modbus Bridge is connected.");
         }
     }
     /// Persist the selected configuration without discarding it on a storage failure.

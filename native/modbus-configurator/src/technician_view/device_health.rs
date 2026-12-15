@@ -72,7 +72,7 @@ impl TechnicianView {
             return;
         };
         ui.colored_label(
-            crate::brand::ORANGE,
+            ui.visuals().warn_fg_color,
             if no_response {
                 "Check device power, wiring, slave address and serial settings."
             } else {
@@ -118,7 +118,7 @@ impl TechnicianView {
         let cycles = self.slave_failures.get(&slave).copied().unwrap_or(0);
         if cycles > 1 {
             ui.colored_label(
-                crate::brand::ORANGE,
+                ui.visuals().warn_fg_color,
                 format!("Read errors in {cycles} consecutive scans"),
             );
         }

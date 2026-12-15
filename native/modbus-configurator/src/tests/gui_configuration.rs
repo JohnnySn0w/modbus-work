@@ -146,7 +146,7 @@ fn navigation_and_configuration_buttons_change_state_and_copy_the_exact_table() 
             a.profiles[index].native_tsv
         );
     }
-    click(&mut a, &ctx, "File tools");
+    click(&mut a, &ctx, "Save or copy configuration");
     let output = click(&mut a, &ctx, "Copy configuration table");
     assert!(output.platform_output.commands.iter().any(
         |c| matches!(c, egui::OutputCommand::CopyText(t) if Some(t) == a.loaded_config.as_ref())

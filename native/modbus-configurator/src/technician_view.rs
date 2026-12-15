@@ -14,6 +14,26 @@ use modbus_configurator::{
     reference::{self, Device, Reference, Register},
 };
 
+/// The HMD65 shares one reference file across both unit banks. Show the
+/// non-metric catalog and shared status rows without changing live decoding.
+fn map_rows<'a>(reference: &'a Reference, profiles: &[Profile], key: &str) -> Vec<&'a Register> {
+    let rows = reference.registers.get(key).into_iter().flatten();
+    if key != "hmd65" {
+        return rows.collect();
+    }
+    let Some(profile) = profiles.iter().find(|p| p.info.id == "hmd65-nonmetric") else {
+        return Vec::new();
+    };
+    profile
+        .registers
+        .iter()
+        .filter_map(|entry| {
+            let (address, _) = entry.range().ok()?;
+            rows.clone().find(|row| row.first_pdu() == Some(address))
+        })
+        .collect()
+}
+
 #[derive(Default, Clone, PartialEq, Hash)]
 pub enum Page {
     #[default]
@@ -259,9 +279,7 @@ impl TechnicianView {
             }
             Page::References => {
                 ui.heading("Device references");
-                ui.label("Browse supported models, register maps and setup guidance.");
-                ui.weak("A reference entry does not indicate a connected device.");
-                ui.add_space(20.0);
+                ui.add_space(8.0);
                 let reference_width = (ui.available_width() - 12.0).max(0.0);
                 for key in [
                     "bridge",
@@ -280,17 +298,14 @@ impl TechnicianView {
                                 self.reference_context = true;
                                 self.page = Page::Detail(key.into());
                             }
+                            if !map_rows(reference, profiles, key).is_empty()
+                                && ui.button("Register map").clicked()
+                            {
+                                self.reference_context = true;
+                                self.search.clear();
+                                self.page = Page::Registers(key.into());
+                            }
                             ui.label(&device.subtitle);
-                        });
-                        ui.weak(match key {
-                            "bridge" => "Live reads, point-table program and restore tested on firmware 3.6. Full power-cycle acceptance pending.",
-                            "dpt146" => "Live reads verified through the Modbus Bridge and the USB Modbus adapter.",
-                            "hmd65" => "Non-metric Modbus Bridge profile available. Operation confirmed; complete register-set verification pending.",
-                            "wattnode" => "Modbus Bridge and direct adapter support available. Bridge operation confirmed; complete register-set verification pending.",
-                            "ati-f12" => "Modbus Bridge profile available. Transmitter hardware 1.01 / software 1.25 confirmed working. Direct adapter reads are unavailable.",
-                            "u1000mkii-hm" => "Documentation-based heat-meter profile. Hardware verification pending. Direct adapter reads are unavailable.",
-                            "iaq_plus" => "Inactive",
-                            _ => "USB discovery and direct DPT146 reads verified. Polling is blocked while a Modbus Bridge interface is present.",
                         });
                     });
                 }
