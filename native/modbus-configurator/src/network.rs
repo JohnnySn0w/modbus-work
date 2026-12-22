@@ -57,10 +57,10 @@ pub fn compose(devices: &[Device], profiles: &[Profile]) -> Result<String, Strin
             return Err("Each device needs a different slave address from 1 to 247.".into());
         }
         let source_rows = if device.custom_rows.is_empty() && device.profile != usize::MAX {
-            &profiles
+            profiles
                 .get(device.profile)
                 .ok_or("Unknown sensor model.")?
-                .rows
+                .selectable_rows()
         } else {
             &device.custom_rows
         };
@@ -134,7 +134,7 @@ pub fn recognize(table: &str, profiles: &[Profile]) -> Option<Vec<Device>> {
                 let mut points = BTreeSet::new();
                 for row in &actual {
                     let matches: Vec<_> = profile
-                        .rows
+                        .selectable_rows()
                         .iter()
                         .filter(|(_, candidate)| {
                             candidate.split('\t').skip(2).eq(row.split('\t').skip(2))
@@ -186,7 +186,7 @@ pub fn editable(table: &str, profiles: &[Profile]) -> Result<Vec<Device>, String
             );
             if let Some(mut device) = recognize(&subset, profiles).and_then(|mut list| list.pop()) {
                 // Catalog keys may differ from both the incoming order and the bridge items.
-                let catalog = &profiles[device.profile].rows;
+                let catalog = profiles[device.profile].selectable_rows();
                 for (&item, row) in &rows {
                     let point = device
                         .points

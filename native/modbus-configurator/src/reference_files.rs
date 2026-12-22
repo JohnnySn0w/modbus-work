@@ -52,6 +52,9 @@ pub(super) fn extract_reference_artifact(
         "artifacts/bridge-config/micronics-u1000mkii-hm-documentation-test.tsv" => include_bytes!(
             "../../../artifacts/bridge-config/micronics-u1000mkii-hm-documentation-test.tsv"
         ),
+        "artifacts/bridge-config/seeed-s-co-01a-documentation-test.tsv" => {
+            include_bytes!("../../../artifacts/bridge-config/seeed-s-co-01a-documentation-test.tsv")
+        }
         _ => return Err(std::io::Error::other("Unknown bundled artifact")),
     };
     let unique = std::time::SystemTime::now()

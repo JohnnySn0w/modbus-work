@@ -173,3 +173,62 @@ fn missing_and_failed_values_are_separate_from_serial_evidence() {
             .any(|f| f.subject == "Response timeout" && f.warning)
     );
 }
+
+#[test]
+fn co_checks_compare_each_slaves_current_pairs_and_report_faults() {
+    let profiles = modbus_configurator::catalog::bundled().unwrap();
+    let index = profiles
+        .iter()
+        .position(|p| p.info.id == "s-co-01a")
+        .unwrap();
+    let devices = [
+        Device::new(index, 8, &profiles),
+        Device::new(index, 4, &profiles),
+    ];
+    let mut scan = result(network::compose(&devices, &profiles).unwrap());
+    scan.readings = [
+        6., 0.8, 25.64, 2000., 1., 8., 2564., 6., 30., -2., 2000., 1., 300., -200.,
+    ]
+    .into_iter()
+    .enumerate()
+    .map(|(i, value)| Reading {
+        item: i as u8 + 1,
+        value,
+    })
+    .collect();
+    scan.successful_reads = Some(14);
+    let warnings = |r: &BridgeResult| {
+        bridge(r, &profiles, None)
+            .into_iter()
+            .filter(|f| f.warning)
+            .map(|f| format!("{} {}", f.subject, f.detail))
+            .collect::<Vec<_>>()
+            .join("\n")
+    };
+    assert_eq!(warnings(&scan), "");
+    scan.readings[7].value = 5.;
+    scan.readings[8].value = 2100.;
+    scan.readings[9].value = -3.;
+    let text = warnings(&scan);
+    for part in [
+        "Slave 4",
+        "gas type 6",
+        "2000 ppm",
+        "CO differs",
+        "Temperature differs",
+    ] {
+        assert!(text.contains(part), "{text}");
+    }
+    assert!(!text.contains("Slave 8"));
+    scan.readings[12].value = 65535.;
+    scan.readings[13].value = -1.;
+    let text = warnings(&scan);
+    assert!(text.contains("65535") && text.contains("0xFFFF"));
+    assert!(!text.contains("differs"));
+    scan.exceptions.push(PointException {
+        item: 13,
+        code: 2,
+        message: "Illegal address".into(),
+    });
+    assert!(!warnings(&scan).contains("65535"));
+}

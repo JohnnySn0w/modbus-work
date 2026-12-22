@@ -123,5 +123,19 @@
     ],
     "source": "Micronics U1000MKII WM Issue 1.1, section 4.3",
     "confirmed_variants": []
+  },
+  {
+    "id": "s-co-01a",
+    "model": "SenseCAP S-CO-01A",
+    "manufacturer": "Seeed Studio",
+    "status": "to-test",
+    "summary": "Read-only carbon monoxide and temperature measurements. The profile assumes Celsius and CDAB float order. Addresses 66 and 67 are optional calibration references.",
+    "serial": "Slave 1 · 9600 baud · 8 data bits · no parity · 1 stop bit · CDAB floats (HL).",
+    "help": [
+      "Use Modbus RTU. Factory settings are slave 1, 9600 baud, 8 data bits, no parity and 1 stop bit.",
+      "Allow at least 10 minutes after power-on for warm-up.",
+      "Confirm the sensor uses Celsius and CDAB float byte order before interpreting readings."
+    ],
+    "source": "RS485 Carbon Monoxide CO Sensor User Manual, version 1.0, sections 5.1–5.5"
   }
 ]

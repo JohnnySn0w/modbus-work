@@ -116,7 +116,7 @@ impl Configurator {
                     }
                     let profile = self.profiles.get(device.profile);
                     let rows = if device.custom_rows.is_empty() {
-                        &profile.expect("catalog selection").rows
+                        profile.expect("catalog selection").selectable_rows()
                     } else {
                         &device.custom_rows
                     };
@@ -133,6 +133,13 @@ impl Configurator {
                                     device.points.clear();
                                 }
                             });
+                            if profile.is_some_and(|p| p.info.id == "s-co-01a") {
+                                ui.label("Use Celsius and CDAB float order. Allow 10 minutes for warm-up.");
+                                ui.weak("Optional references 66 and 67 have conflicting definitions. Select U16, S16 or both. Each selection uses one entry.");
+                                if ui.button("Restore seven default entries").clicked() {
+                                    device.points = profile.unwrap().rows.keys().copied().collect();
+                                }
+                            }
                             for (point, row) in rows {
                                 let fields: Vec<_> = row.split('\t').collect();
                                 let mut selected = device.points.contains(point);
@@ -149,6 +156,9 @@ impl Configurator {
                                             )
                                         },
                                         |register| {
+                                            if register.zero_based {
+                                                return format!("{} · address {} · {}", register.name, register.manual, fields[4]);
+                                            }
                                             format!(
                                                 "{} · {} · register {} · {}",
                                                 register.name,

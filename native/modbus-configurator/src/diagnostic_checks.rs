@@ -107,9 +107,12 @@ pub(super) fn bridge(
             profiles
                 .iter()
                 .filter(|profile| {
-                    actual
-                        .iter()
-                        .all(|(_, row)| profile.rows.values().any(|r| matches(row, r, difference)))
+                    actual.iter().all(|(_, row)| {
+                        profile
+                            .selectable_rows()
+                            .values()
+                            .any(|r| matches(row, r, difference))
+                    })
                 })
                 .collect::<Vec<_>>()
         };
@@ -163,9 +166,12 @@ pub(super) fn bridge(
                 "Partial register set matches multiple profiles. Device-specific checks are unavailable.",
             );
         }
+        if profile.is_some_and(|p| p.info.id == "s-co-01a") {
+            check_co(&mut out, result, slave, &actual);
+        }
         for (item, row) in actual {
             let register = profile.and_then(|p| {
-                p.rows
+                p.selectable_rows()
                     .iter()
                     .find(|(_, r)| matches(row, r, 0))
                     .and_then(|(i, _)| p.point_register(*i))
@@ -257,6 +263,57 @@ pub(super) fn bridge(
         );
     }
     out
+}
+
+/// Compare only fresh values from one slave. A signed -1 can also mean -0.01 °C.
+fn check_co(out: &mut Vec<Finding>, result: &BridgeResult, slave: &str, rows: &[(&u8, &String)]) {
+    let read = |addr: &str| {
+        let (item, _) = rows
+            .iter()
+            .find(|(_, row)| row.split('\t').nth(3) == Some(addr))?;
+        result
+            .readings
+            .iter()
+            .find(|r| {
+                r.item == **item
+                    && r.value.is_finite()
+                    && !result.exceptions.iter().any(|e| e.item == r.item)
+            })
+            .map(|r| r.value)
+    };
+    let mut warn = |detail: &str| add(out, true, format!("Slave {slave} · S-CO-01A"), detail);
+    if read("0").is_some_and(|v| v != 6.0) {
+        warn("Expected gas type 6 for carbon monoxide. Check the selected model and address.");
+    }
+    if read("1").is_some_and(|v| v != 2000.0)
+        || read("4102").is_some_and(|v| !(0.0..=2000.0).contains(&v))
+    {
+        warn("Check the CO range and float order. The S-CO-01A specifies 0–2000 ppm.");
+    }
+    if read("3") == Some(65535.0) {
+        warn(
+            "Raw CO returned the sensor fault code 65535. Verify the sensor before using the reading.",
+        );
+    } else if let (Some(co), Some(raw), Some(digits)) = (read("4102"), read("3"), read("2"))
+        && (0.0..=4.0).contains(&digits)
+        && digits.fract() == 0.0
+        && (co - raw / 10_f64.powi(digits as i32)).abs() > 0.51 / 10_f64.powi(digits as i32)
+    {
+        warn(
+            "CO differs between the float and scaled integer. Repeat with stable readings and check CDAB byte order.",
+        );
+    }
+    if matches!(read("4"), Some(-1.0 | 65535.0)) {
+        warn(
+            "Raw temperature is 0xFFFF. This can mean a sensor fault or −0.01 °C. Check the float reading.",
+        );
+    } else if let (Some(temp), Some(raw)) = (read("4104"), read("4"))
+        && (temp - raw / 100.0).abs() > 0.01
+    {
+        warn(
+            "Temperature differs between the float and scaled integer. Repeat with stable readings and check CDAB byte order.",
+        );
+    }
 }
 
 /// Assess direct-adapter data using its own address convention and reported settings.

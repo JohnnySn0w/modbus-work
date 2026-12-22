@@ -109,7 +109,7 @@ impl TechnicianView {
         }) || match key.as_str() {
             "synetica_usb" => ports.iter().any(is_synetica),
             "bridge" => self.bridge_connected && result.is_some(),
-            "dpt146" | "hmd65" | "wattnode" | "ati-f12" | "u1000mkii-hm" => {
+            "dpt146" | "hmd65" | "wattnode" | "ati-f12" | "u1000mkii-hm" | "s-co-01a" => {
                 self.bridge_connected
                     && profile.is_some_and(|p| result.is_some_and(|r| p.contains_points(r)))
             }
@@ -131,7 +131,7 @@ impl TechnicianView {
             "Connected through USB adapter"
         } else if matches!(
             key.as_str(),
-            "dpt146" | "hmd65" | "wattnode" | "ati-f12" | "u1000mkii-hm"
+            "dpt146" | "hmd65" | "wattnode" | "ati-f12" | "u1000mkii-hm" | "s-co-01a"
         ) {
             "Configured through Modbus Bridge · sensor identity unverified"
         } else if key == "synetica_usb" {
@@ -142,7 +142,13 @@ impl TechnicianView {
         if direct.is_none()
             && matches!(
                 key.as_str(),
-                "bridge" | "dpt146" | "hmd65" | "wattnode" | "ati-f12" | "u1000mkii-hm"
+                "bridge"
+                    | "dpt146"
+                    | "hmd65"
+                    | "wattnode"
+                    | "ati-f12"
+                    | "u1000mkii-hm"
+                    | "s-co-01a"
             )
         {
             if profile.is_none_or(|p| result.is_some_and(|r| p.contains_points(r)))
@@ -157,7 +163,7 @@ impl TechnicianView {
             }
             if matches!(
                 key.as_str(),
-                "dpt146" | "hmd65" | "wattnode" | "ati-f12" | "u1000mkii-hm"
+                "dpt146" | "hmd65" | "wattnode" | "ati-f12" | "u1000mkii-hm" | "s-co-01a"
             ) && profile.is_some_and(|p| result.is_some_and(|r| p.contains_points(r)))
             {
                 ui.add(egui::Label::new("The point table selects register addresses; it does not identify the attached sensor. Confirm the physical sensor matches this configured model, even when reads succeed.").wrap());

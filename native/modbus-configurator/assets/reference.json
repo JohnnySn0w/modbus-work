@@ -299,6 +299,64 @@
         "TBD"
       ]
     },
+    "s-co-01a": {
+      "key": "s-co-01a",
+      "name": "SenseCAP S-CO-01A",
+      "subtitle": "Carbon monoxide and temperature sensor",
+      "kind": "sensor",
+      "status": "Hardware verification pending",
+      "description": "Read-only carbon monoxide and temperature measurements. The profile assumes Celsius and CDAB float order. Addresses 66 and 67 are optional calibration references.",
+      "color": "#1f6381",
+      "readouts": [
+        {
+          "label": "Gas type ID",
+          "unit": ""
+        },
+        {
+          "label": "CO concentration",
+          "unit": "ppm"
+        },
+        {
+          "label": "Temperature",
+          "unit": "°C"
+        },
+        {
+          "label": "CO full scale",
+          "unit": "ppm"
+        },
+        {
+          "label": "CO decimal places",
+          "unit": ""
+        },
+        {
+          "label": "CO concentration (raw)",
+          "unit": "counts"
+        },
+        {
+          "label": "Temperature (raw)",
+          "unit": "counts"
+        },
+        {
+          "label": "Zero calibration reference",
+          "unit": "counts"
+        },
+        {
+          "label": "Span calibration reference",
+          "unit": "counts"
+        }
+      ],
+      "artifact": "artifacts/bridge-config/seeed-s-co-01a-documentation-test.tsv",
+      "help_setup": [
+        "Use Modbus RTU. Factory settings are slave 1, 9600 baud, 8 data bits, no parity and 1 stop bit.",
+        "Allow at least 10 minutes after power-on for warm-up.",
+        "Confirm the sensor uses Celsius and CDAB float byte order before interpreting readings."
+      ],
+      "help_troubleshooting": [
+        "Check that the gas type ID is 6 and the full scale is 2000 ppm.",
+        "Compare the float readings with the scaled raw readings. Check the decimal places and byte order if they disagree.",
+        "The manual gives conflicting signed and unsigned definitions for 66 and 67. Compare both as raw counts."
+      ]
+    },
     "u1000mkii-hm": {
       "key": "u1000mkii-hm",
       "name": "Micronics U1000MKII-HM",
@@ -2288,6 +2346,130 @@
         "unit": "",
         "description": "IEEE-754 float32",
         "readout_label": null,
+        "enum_values": [],
+        "bit_values": [],
+        "zero_meaning": null
+      }
+    ],
+    "s-co-01a": [
+      {
+        "name": "Gas type ID",
+        "logical": "0",
+        "pdu": "0",
+        "data_type": "U16",
+        "access": "R",
+        "unit": "",
+        "description": "6 identifies carbon monoxide. This is a gas code, not a unique serial number.",
+        "readout_label": "Gas type ID",
+        "enum_values": [
+          [
+            6,
+            "Carbon monoxide"
+          ]
+        ],
+        "bit_values": [],
+        "zero_meaning": null
+      },
+      {
+        "name": "CO concentration",
+        "logical": "4102–4103",
+        "pdu": "4102–4103",
+        "data_type": "F32 HL",
+        "access": "R",
+        "unit": "ppm",
+        "description": "0–2000 ppm. Use the native float without scaling.",
+        "readout_label": "CO concentration",
+        "enum_values": [],
+        "bit_values": [],
+        "zero_meaning": null
+      },
+      {
+        "name": "Temperature",
+        "logical": "4104–4105",
+        "pdu": "4104–4105",
+        "data_type": "F32 HL",
+        "access": "R",
+        "unit": "°C",
+        "description": "Calibrated temperature. This profile assumes the factory Celsius setting.",
+        "readout_label": "Temperature",
+        "enum_values": [],
+        "bit_values": [],
+        "zero_meaning": null
+      },
+      {
+        "name": "CO full scale",
+        "logical": "1",
+        "pdu": "1",
+        "data_type": "U16",
+        "access": "R",
+        "unit": "ppm",
+        "description": "Expected maximum concentration is 2000 ppm.",
+        "readout_label": "CO full scale",
+        "enum_values": [],
+        "bit_values": [],
+        "zero_meaning": null
+      },
+      {
+        "name": "CO decimal places",
+        "logical": "2",
+        "pdu": "2",
+        "data_type": "U16",
+        "access": "R",
+        "unit": "",
+        "description": "Divide the raw CO value by 10 raised to this power. Default 1.",
+        "readout_label": "CO decimal places",
+        "enum_values": [],
+        "bit_values": [],
+        "zero_meaning": null
+      },
+      {
+        "name": "CO concentration (raw)",
+        "logical": "3",
+        "pdu": "3",
+        "data_type": "U16",
+        "access": "R",
+        "unit": "counts",
+        "description": "Default scale ×0.1 ppm. A raw value of 65535 indicates a sensor fault.",
+        "readout_label": "CO concentration (raw)",
+        "enum_values": [],
+        "bit_values": [],
+        "zero_meaning": null
+      },
+      {
+        "name": "Temperature (raw)",
+        "logical": "4",
+        "pdu": "4",
+        "data_type": "S16",
+        "access": "R",
+        "unit": "counts",
+        "description": "Scale ×0.01 °C at factory settings. The fault code 0xFFFF also decodes as −1.",
+        "readout_label": "Temperature (raw)",
+        "enum_values": [],
+        "bit_values": [],
+        "zero_meaning": null
+      },
+      {
+        "name": "Zero calibration reference",
+        "logical": "66",
+        "pdu": "66",
+        "data_type": "U16 / S16",
+        "access": "R",
+        "unit": "counts",
+        "description": "Optional internal zero reference for standard gas calibration. The manual lists both U16 and S16.",
+        "readout_label": "Zero calibration reference",
+        "enum_values": [],
+        "bit_values": [],
+        "zero_meaning": null
+      },
+      {
+        "name": "Span calibration reference",
+        "logical": "67",
+        "pdu": "67",
+        "data_type": "U16 / S16",
+        "access": "R",
+        "unit": "counts",
+        "description": "Optional internal span reference for standard gas calibration. The manual lists both U16 and S16.",
+        "readout_label": "Span calibration reference",
         "enum_values": [],
         "bit_values": [],
         "zero_meaning": null

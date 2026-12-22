@@ -98,6 +98,7 @@ fn reference_navigation_opens_registers_and_help_in_the_same_context() {
         "wattnode",
         "ati-f12",
         "u1000mkii-hm",
+        "s-co-01a",
         "adapter",
         "bridge",
     ] {
@@ -274,7 +275,7 @@ fn reference_cards_have_equal_widths_at_supported_window_sizes() {
                 _ => None,
             })
             .collect();
-        assert_eq!(cards.len(), 7, "{cards:?}");
+        assert_eq!(cards.len(), 8, "{cards:?}");
         for rect in &cards {
             assert!((rect.width() - cards[0].width()).abs() < 0.1);
             assert!(rect.right() <= width);

@@ -97,7 +97,9 @@ fn display_value(value: f64, unit: &str) -> String {
     let decimals = match unit {
         "bara" | "bar" | "kV" | "kVac" | "kW" | "MPa" | "MPa(a)" => 3,
         "% vol" => 4,
-        "ppmv" | "ppm" => 0,
+        "ppmv" => 0,
+        "ppm" if value.fract() != 0.0 => 1,
+        "ppm" | "counts" => 0,
         "" | "—" => return value.to_string(),
         _ => 2,
     };
@@ -288,6 +290,7 @@ impl TechnicianView {
                     "wattnode",
                     "ati-f12",
                     "u1000mkii-hm",
+                    "s-co-01a",
                     "adapter",
                 ] {
                     let device = &reference.devices[key];
@@ -354,7 +357,14 @@ impl TechnicianView {
                     "Choose a configuration to preview and export.",
                     Page::Overview,
                 );
-                for key in ["dpt146", "hmd65", "wattnode", "ati-f12", "u1000mkii-hm"] {
+                for key in [
+                    "dpt146",
+                    "hmd65",
+                    "wattnode",
+                    "ati-f12",
+                    "u1000mkii-hm",
+                    "s-co-01a",
+                ] {
                     let device = &reference.devices[key];
                     let width = ui.available_width().min(560.0);
                     ui.group(|ui| {

@@ -53,6 +53,8 @@ pub struct ConfirmedVariant {
 pub struct Register {
     #[serde(rename = "register number")]
     pub manual: String,
+    #[serde(skip)]
+    pub zero_based: bool,
     pub name: String,
     pub units: String,
     pub interpretation: String,
@@ -60,6 +62,15 @@ pub struct Register {
     pub defaults: String,
 }
 impl Register {
+    /// Distinguish simultaneous reads of a calibration word in both encodings.
+    pub fn reading_name(&self, row: &str) -> String {
+        if self.interpretation == "U16 / S16" {
+            format!("{} ({})", self.name, row.split('\t').nth(4).unwrap_or("?"))
+        } else {
+            self.name.clone()
+        }
+    }
+
     pub fn range(&self) -> Result<(u16, u16), String> {
         let parts: Vec<_> = self.manual.split(" - ").collect();
         if parts.len() > 2 {
@@ -73,6 +84,12 @@ impl Register {
             .unwrap()
             .parse::<u32>()
             .map_err(|_| "Invalid manual register")?;
+        if self.zero_based {
+            if first > last || last > u16::MAX as u32 {
+                return Err("Register range outside Modbus address space".into());
+            }
+            return Ok((first as u16, last as u16));
+        }
         if first == 0 || last < first || last > 65536 {
             return Err("Register range outside Modbus address space".into());
         }
@@ -93,6 +110,8 @@ pub struct Profile {
     pub registers: Vec<Register>,
     pub native_tsv: String,
     pub rows: BTreeMap<u8, String>,
+    // Additional interpretations appear only in the editor and exact row matching.
+    selectable: BTreeMap<u8, String>,
     // Maps a bridge point to a register row only after range/type validation.
     points: BTreeMap<u8, usize>,
 }
@@ -137,12 +156,13 @@ impl Profile {
         {
             return Err("Register CSV headers do not match the reviewed format".into());
         }
-        let registers: Vec<Register> = reader
+        let mut registers: Vec<Register> = reader
             .deserialize()
             .collect::<Result<_, _>>()
             .map_err(|e| e.to_string())?;
         let mut occupied = HashSet::new();
-        for register in &registers {
+        for register in &mut registers {
+            register.zero_based = info.id == "s-co-01a";
             if register.name.is_empty() {
                 return Err("Register name is missing".into());
             }
@@ -217,13 +237,38 @@ impl Profile {
                 .map(|row| format!("{row}\r\n"))
                 .collect::<String>()
         );
+        let mut selectable = rows.clone();
+        if info.id == "s-co-01a" {
+            // One physical address, two selectable interpretations. Keep the seven
+            // default rows separate so backup comparisons use the actual default TSV.
+            for address in [66, 67] {
+                let index = registers
+                    .iter()
+                    .position(|r| r.range().is_ok_and(|v| v == (address, address)))
+                    .ok_or("Missing calibration reference")?;
+                for encoding in ["U16", "S16"] {
+                    let point = (selectable.len() + 1) as u8;
+                    selectable.insert(
+                        point,
+                        format!("{point}\t1\tHold\t{address}\t{encoding}\tHH\t1\tInt"),
+                    );
+                    points.insert(point, index);
+                }
+            }
+        }
         Ok(Self {
+            selectable,
             info,
             registers,
             native_tsv,
             rows,
             points,
         })
+    }
+
+    /// All allowed encodings, including opt-in calibration interpretations.
+    pub fn selectable_rows(&self) -> &BTreeMap<u8, String> {
+        &self.selectable
     }
 
     pub fn point_register(&self, item: u8) -> Option<&Register> {
@@ -233,7 +278,7 @@ impl Profile {
     pub fn register_point(&self, index: usize) -> Option<(u8, String)> {
         self.points
             .iter()
-            .find(|(_, register)| **register == index)
+            .find(|(point, register)| **register == index && self.rows.contains_key(point))
             .map(|(item, _)| {
                 let fields: Vec<_> = self.rows[item].split('\t').collect();
                 (*item, format!("{} {}", fields[4], fields[5]))
@@ -332,6 +377,11 @@ pub fn bundled() -> Result<Vec<Profile>, String> {
             include_str!(
                 "../../../artifacts/bridge-config/ati-badger-f12-d12-documentation-test.tsv"
             ),
+        ),
+        (
+            "s-co-01a",
+            include_str!("../assets/s-co-01a-registers.csv"),
+            include_str!("../../../artifacts/bridge-config/seeed-s-co-01a-documentation-test.tsv"),
         ),
         (
             "u1000mkii-hm",

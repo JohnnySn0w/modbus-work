@@ -13,10 +13,17 @@ impl TechnicianView {
         reference: &Reference,
     ) -> Vec<Action> {
         let mut actions = vec![];
-        let key = ["dpt146", "hmd65", "wattnode", "ati-f12", "u1000mkii-hm"]
-            .into_iter()
-            .find(|key| reference::profile_matches(key, &profile.info.id))
-            .unwrap_or("sensor");
+        let key = [
+            "dpt146",
+            "hmd65",
+            "wattnode",
+            "ati-f12",
+            "u1000mkii-hm",
+            "s-co-01a",
+        ]
+        .into_iter()
+        .find(|key| reference::profile_matches(key, &profile.info.id))
+        .unwrap_or("sensor");
         let registers = reference.registers.get(key);
         ui.add_space(16.0);
         ui.columns(2, |columns| {
@@ -36,7 +43,7 @@ impl TechnicianView {
                     });
                     let name = definition.map_or_else(
                         || format!("Register {}", row.split('\t').nth(3).unwrap_or("?")),
-                        |r| r.name.clone(),
+                        |r| r.reading_name(row),
                     );
                     let live = result
                         .readings
@@ -91,7 +98,9 @@ impl TechnicianView {
             {
                 actions.push(Action::ReadBridge);
             }
-            columns[1].strong("Device manuals");
+            if !reference::manuals(key).is_empty() {
+                columns[1].strong("Device manuals");
+            }
             for (title, path) in reference::manuals(key) {
                 if columns[1].button(*title).clicked() {
                     actions.push(Action::OpenArtifact((*path).into()));

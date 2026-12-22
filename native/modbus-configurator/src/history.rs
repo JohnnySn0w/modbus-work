@@ -91,7 +91,7 @@ impl History {
                 .and_then(|device| {
                     let profile = &profiles[device.profile];
                     profile
-                        .rows
+                        .selectable_rows()
                         .iter()
                         .find(|(_, candidate)| {
                             candidate.split('\t').skip(2).eq(row.split('\t').skip(2))
@@ -100,7 +100,7 @@ impl History {
                 });
             let name = register.map_or_else(
                 || format!("Modbus Bridge point {item}"),
-                |r| format!("{} ({})", r.name, r.units),
+                |r| format!("{} ({})", r.reading_name(row), r.units),
             );
             self.push(
                 &source,

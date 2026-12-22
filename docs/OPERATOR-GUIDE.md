@@ -75,6 +75,24 @@ Settings.json, Selected.tsv and Backups are stored beneath `%LOCALAPPDATA%/Polyg
 
 Firmware updating is not available yet. See [firmware plan](FIRMWARE-UPDATES.md).
 
+## SenseCAP S-CO-01A
+
+Select **SenseCAP S-CO-01A** in Configuration. The [default table](../artifacts/bridge-config/seeed-s-co-01a-documentation-test.tsv) uses holding-register reads and the manufacturer's zero-based addresses. Factory settings are slave 1, 9600 baud, eight data bits, no parity and one stop bit. Allow at least ten minutes after power-on. Verify Celsius and CDAB float order on the instrument. The profile assumes these settings and does not read configuration registers.
+
+| Point | Address | Reading |
+| --- | --- | --- |
+| 1 | 0 | Gas type ID. Code 6 means CO. |
+| 2 | 4102–4103 | CO in ppm, F32 HL |
+| 3 | 4104–4105 | Calibrated temperature in °C, F32 HL |
+| 4 | 1 | Full scale, normally 2000 ppm |
+| 5 | 2 | Decimal places for raw CO, normally 1 |
+| 6 | 3 | Raw CO. Divide by 10 raised to the power of point 5. |
+| 7 | 4 | Raw signed temperature. Divide by 100. |
+
+Expand **Register entries** to add zero and span calibration references at 66 and 67. The manual lists unsigned values in section 5.2 and signed values in section 5.3. Each interpretation reads the same word separately and uses one bridge entry. Selecting all four brings the total to 11. Values below 32768 look identical under both interpretations. A higher value differs by 65536. Comparing the two cannot establish which interpretation the manufacturer intended.
+
+Diagnostics compares the sequential raw and float readings. Repeat checks with stable readings. Raw CO of 65535 indicates a fault. Raw temperature of −1 shares the same bit pattern as the fault code. Check the float before interpreting it. Hardware verification is pending.
+
 ## Basis of the guidance
 
 Modbus Bridge and Vaisala DPT146 instructions use recorded test results. Other device instructions are either explicitly attributed to manufacturer documentation or marked **TBD**. Documentation-based suggestions are not hardware verification. Historical notes and proposed test plans are not approved installation procedures.

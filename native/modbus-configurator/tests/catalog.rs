@@ -77,10 +77,10 @@ fn complete_profile_subset_keeps_labels_but_does_not_claim_a_full_table_match() 
 #[test]
 fn bundled_artifacts_have_expected_lifecycle_and_complete_point_mapping() {
     let profiles = catalog::bundled().unwrap();
-    assert_eq!(profiles.len(), 6);
+    assert_eq!(profiles.len(), 7);
     assert_eq!(
         profiles.iter().map(|p| p.rows.len()).collect::<Vec<_>>(),
-        [8, 7, 17, 7, 8, 15]
+        [8, 7, 17, 7, 8, 15, 7]
     );
     assert_eq!(profiles[0].info.status, Validation::Validated);
     assert!(
@@ -225,6 +225,7 @@ fn csv_quoted_commas_and_embedded_newlines_are_preserved() {
 fn manual_to_pdu_conversion_checks_boundaries() {
     let mut register = Register {
         manual: "1".into(),
+        zero_based: false,
         name: "First".into(),
         units: String::new(),
         interpretation: String::new(),
@@ -395,4 +396,37 @@ fn revised_f12_and_wattnode_profiles_keep_requested_points_and_native_scales() {
         assert_eq!(view.unit, r.units);
     }
     assert!(watt.rows[&13].contains("\tU32\tHL\t"));
+}
+
+#[test]
+fn sensecap_uses_zero_based_addresses_and_seven_read_only_defaults() {
+    let profiles = catalog::bundled().unwrap();
+    let p = profiles.iter().find(|p| p.info.id == "s-co-01a").unwrap();
+    let reference = modbus_configurator::reference::Reference::bundled().unwrap();
+    let map = &reference.registers["s-co-01a"];
+    assert_eq!(map.len(), 9);
+    assert_eq!(p.selectable_rows().len(), 11);
+    for (i, (addr, kind, order)) in [
+        (0, "U16", "HH"),
+        (4102, "F32", "HL"),
+        (4104, "F32", "HL"),
+        (1, "U16", "HH"),
+        (2, "U16", "HH"),
+        (3, "U16", "HH"),
+        (4, "S16", "HH"),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let item = i as u8 + 1;
+        assert_eq!(
+            p.rows[&item],
+            format!("{item}\t1\tHold\t{addr}\t{kind}\t{order}\t1\tInt")
+        );
+        assert_eq!(p.point_register(item).unwrap().range().unwrap().0, addr);
+        assert_eq!(map[i].first_pdu(), Some(addr));
+    }
+    assert!(map.iter().all(|r| r.access == "R"));
+    assert!(p.register_point(7).is_none());
+    assert_eq!(p.register_point(0).unwrap().0, 1);
 }

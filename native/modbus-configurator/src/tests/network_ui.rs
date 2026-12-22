@@ -466,3 +466,82 @@ fn custom_table_populates_one_device_without_replacement_and_register_edits_stay
     assert!(a.queued.is_none());
     std::fs::remove_dir_all(root).unwrap();
 }
+
+#[test]
+fn co_optional_read_formats_survive_import_and_have_distinct_readouts() {
+    use modbus_configurator::network;
+    let mut a = app();
+    let root = std::env::temp_dir().join(format!("co-editor-{}", std::process::id()));
+    a.storage_root = Ok(root.clone());
+    let ctx = egui::Context::default();
+    ctx.style_mut(|s| s.animation_time = 0.0);
+    let index = a
+        .profiles
+        .iter()
+        .position(|p| p.info.id == "s-co-01a")
+        .unwrap();
+    let default = a.profiles[index].native_tsv.clone();
+    a.loaded_config = Some(default.clone());
+    a.technician.page = technician_view::Page::Configurations;
+    click(&mut a, &ctx, "Register entries · 7 selected");
+    let text = draw(&mut a, &ctx);
+    assert!(text.contains("Gas type ID · address 0"));
+    for (addr, label) in [(66, "Zero"), (67, "Span")] {
+        for ty in ["S16", "U16"] {
+            click(
+                &mut a,
+                &ctx,
+                &format!("{label} calibration reference · address {addr} · {ty}"),
+            );
+            let table = a.loaded_config.as_ref().unwrap();
+            assert!(table.contains(&format!("\tHold\t{addr}\t{ty}\tHH\t1\tInt")));
+            let imported = network::editable(table, &a.profiles).unwrap();
+            assert_eq!(imported[0].profile, index);
+            assert_eq!(&network::compose(&imported, &a.profiles).unwrap(), table);
+        }
+    }
+    let mut scan = read(&a, 6.);
+    scan.native_tsv = a.loaded_config.clone().unwrap();
+    assert_eq!(scan.native_tsv.lines().count(), 12);
+    scan.readings.extend([
+        Reading {
+            item: 2,
+            value: 0.8,
+        },
+        Reading {
+            item: 8,
+            value: 65534.,
+        },
+        Reading {
+            item: 9,
+            value: -2.,
+        },
+    ]);
+    a.history.bridge(&port(), &scan, "now", 1);
+    assert!(
+        a.history.samples[7]
+            .definition
+            .contains("Zero calibration reference (U16)")
+    );
+    assert!(
+        a.history.samples[8]
+            .definition
+            .contains("Zero calibration reference (S16)")
+    );
+    click(&mut a, &ctx, "Restore seven default entries");
+    assert_eq!(a.loaded_config, Some(default));
+    a.result = Some(scan);
+    a.technician.page = technician_view::Page::Detail("slave:1".into());
+    let text = draw(&mut a, &ctx);
+    assert!(
+        text.contains("0.8 ppm") && text.contains("Zero calibration reference (S16)"),
+        "{text}"
+    );
+    click(&mut a, &ctx, "Register table");
+    let text = draw(&mut a, &ctx);
+    assert!(
+        text.contains("65534 counts") && text.contains("-2 counts"),
+        "{text}"
+    );
+    std::fs::remove_dir_all(root).unwrap();
+}

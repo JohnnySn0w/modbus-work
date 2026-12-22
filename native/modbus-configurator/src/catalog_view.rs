@@ -129,11 +129,14 @@ impl CatalogView {
                                         .as_ref()
                                         .map_or("—".into(), |(item, _)| item.to_string()),
                                 );
-                                ui.label(
-                                    point.as_ref().map_or("Reference only", |(_, encoding)| {
-                                        encoding.as_str()
-                                    }),
-                                );
+                                ui.label(point.as_ref().map_or(
+                                    if register.interpretation == "U16 / S16" {
+                                        "Optional U16 / S16"
+                                    } else {
+                                        "Reference only"
+                                    },
+                                    |(_, encoding)| encoding.as_str(),
+                                ));
                                 let reading = if matched {
                                     point.as_ref().and_then(|(item, _)| {
                                         result.and_then(|r| {

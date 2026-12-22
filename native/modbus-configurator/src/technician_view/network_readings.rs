@@ -20,7 +20,7 @@ pub(super) fn register_for<'a>(
 ) -> Option<&'a modbus_configurator::catalog::Register> {
     let profile = profile?;
     profile
-        .rows
+        .selectable_rows()
         .iter()
         .find(|(_, r)| r.split('\t').skip(2).eq(row.split('\t').skip(2)))
         .and_then(|(point, _)| profile.point_register(*point))
@@ -114,14 +114,19 @@ impl TechnicianView {
                     ui.group(|ui| {
                         ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
                             ui.set_width(card_width);
-                            let key = ["dpt146", "hmd65", "wattnode", "ati-f12", "u1000mkii-hm"]
-                                .into_iter()
-                                .find(|key| {
-                                    profile.is_some_and(|p| {
-                                        reference::profile_matches(key, &p.info.id)
-                                    })
-                                })
-                                .unwrap_or("sensor");
+                            let key = [
+                                "dpt146",
+                                "hmd65",
+                                "wattnode",
+                                "ati-f12",
+                                "u1000mkii-hm",
+                                "s-co-01a",
+                            ]
+                            .into_iter()
+                            .find(|key| {
+                                profile.is_some_and(|p| reference::profile_matches(key, &p.info.id))
+                            })
+                            .unwrap_or("sensor");
                             ui.horizontal(|ui| {
                                 self.slave_card_badge(ui, Some(result), slave);
                                 ui.with_layout(
@@ -160,7 +165,7 @@ impl TechnicianView {
                                         let register = register_for(profile, row);
                                         let name = register.map_or_else(
                                             || format!("Point {item}"),
-                                            |r| r.name.clone(),
+                                            |r| r.reading_name(row),
                                         );
                                         ui.label(format!(
                                             "{name}: {}",
@@ -345,7 +350,9 @@ impl TechnicianView {
                 ui.end_row();
                 for (item, row) in points {
                     let register = register_for(profile, row);
-                    ui.label(register.map_or_else(|| format!("Point {item}"), |r| r.name.clone()));
+                    ui.label(
+                        register.map_or_else(|| format!("Point {item}"), |r| r.reading_name(row)),
+                    );
                     ui.label(Self::network_value(result, *item, register));
                     ui.label(freshness::age_text(
                         ui,
